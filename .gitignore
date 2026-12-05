@@ -1,0 +1,32 @@
+node_modules/
+node_modules.*/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+data/backups/
+backend/data/backups/
+.DS_Store
+*.log
+
+# Local cache and temporary files
+.npm-cache/
+.override-repro/
+qa-artifacts/
+qa-screenshots/
+
+# Archives and database backups
+*.zip
+*.dump
+*.bak
+*.backup
+
+# Temporary package backups
+package-lock.*.json
+package.json.*
+
+# Security
+*.pem
+*.key
+*.pfx

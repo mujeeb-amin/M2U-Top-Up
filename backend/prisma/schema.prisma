@@ -1,0 +1,473 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model Branch {
+  id String @id @default(uuid())
+  name String
+  code String @unique
+  province String @default("")
+  district String @default("")
+  active Boolean @default(true)
+  users User[]
+  agencies Agency[]
+  customers Customer[]
+  stocks Stock[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id String @id @default(uuid())
+  name String
+  email String @unique
+  passwordHash String
+  role String @default("ADMIN")
+  permissions String[] @default([])
+  permissionsConfigured Boolean @default(false)
+  active Boolean @default(true)
+  branchId String?
+  branch Branch? @relation(fields: [branchId], references: [id])
+  agencyId String?
+  totpSecret String?
+  totpPendingSecret String?
+  totpPendingAt DateTime?
+  totpLastStep BigInt @default(-1)
+  totpRecoveryHashes String[] @default([])
+  employeeId String?
+  employee Employee? @relation(fields: [employeeId], references: [id])
+  agency Agency? @relation("UserAgency", fields: [agencyId], references: [id])
+  saleReversalRequests SaleReversalVerification[] @relation("SaleReversalRequester")
+  saleReversalVerifications SaleReversalVerification[] @relation("SaleReversalVerifier")
+  @@index([agencyId])
+  @@index([branchId])
+  sessions Session[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id String @id @default(uuid())
+  tokenHash String @unique
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Network {
+  id String @id @default(uuid())
+  name String
+  code String @unique
+  active Boolean @default(true)
+  lowStock BigInt @default(0)
+  sims Sim[]
+  packages Package[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Sim {
+  id String @id @default(uuid())
+  number String @unique
+  networkId String
+  network Network @relation(fields: [networkId], references: [id])
+  active Boolean @default(true)
+  stocks Stock[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Package {
+  id String @id @default(uuid())
+  name String
+  networkId String
+  network Network @relation(fields: [networkId], references: [id])
+  price BigInt
+  validity String
+  dataAllowance String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Supplier {
+  id String @id @default(uuid())
+  name String
+  phone String @default("")
+  active Boolean @default(true)
+  purchases Purchase[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id String @id @default(uuid())
+  name String
+  phone String @default("")
+  creditLimit BigInt @default(0)
+  active Boolean @default(true)
+  sales Sale[]
+  branchId String?
+  branch Branch? @relation(fields: [branchId], references: [id])
+  agencyId String?
+  agency Agency? @relation(fields: [agencyId], references: [id])
+  @@index([branchId])
+  @@index([agencyId])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Agency {
+  id String @id @default(uuid())
+  name String
+  code String @unique
+  phone String @default("")
+  branchId String
+  branch Branch @relation(fields: [branchId], references: [id])
+  parentId String?
+  parent Agency? @relation("Hierarchy", fields: [parentId], references: [id])
+  children Agency[] @relation("Hierarchy")
+  users User[] @relation("UserAgency")
+  customers Customer[]
+  active Boolean @default(true)
+  stocks Stock[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Stock {
+  id String @id @default(uuid())
+  code String @unique
+  simId String
+  sim Sim @relation(fields: [simId], references: [id])
+  branchId String
+  branch Branch @relation(fields: [branchId], references: [id])
+  agencyId String?
+  agency Agency? @relation(fields: [agencyId], references: [id])
+  available BigInt @default(0)
+  reserved BigInt @default(0)
+  value BigInt @default(0)
+  active Boolean @default(true)
+  purchases Purchase[]
+  sales Sale[]
+  outgoing Transfer[] @relation("Source")
+  incoming Transfer[] @relation("Destination")
+  movements Movement[]
+  @@index([branchId])
+  @@index([agencyId])
+  @@index([simId])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Purchase {
+  id String @id @default(uuid())
+  reference String @unique
+  supplierId String
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  stockId String
+  stock Stock @relation(fields: [stockId], references: [id])
+  amount BigInt
+  cost BigInt
+  paid BigInt
+  actorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Sale {
+  id String @id @default(uuid())
+  reference String @unique
+  customerId String
+  customer Customer @relation(fields: [customerId], references: [id])
+  stockId String
+  stock Stock @relation(fields: [stockId], references: [id])
+  destination String
+  kind String
+  amount BigInt
+  price BigInt
+  paid BigInt
+  cost BigInt @default(0)
+  status String @default("PENDING")
+  providerReference String? @unique
+  actorId String
+  commissionAccruals CommissionAccrual[]
+  reversalVerification SaleReversalVerification?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SaleReversalVerification {
+  id String @id @default(uuid())
+  saleId String @unique
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  approvalRequestId String @unique
+  approvalRequest ApprovalRequest @relation(fields: [approvalRequestId], references: [id], onDelete: Restrict)
+  providerReference String
+  evidenceReference String
+  evidenceDigest String
+  reason String
+  requesterId String
+  requester User @relation("SaleReversalRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  verifierId String
+  verifier User @relation("SaleReversalVerifier", fields: [verifierId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+model Transfer {
+  id String @id @default(uuid())
+  reference String @unique
+  sourceId String
+  source Stock @relation("Source", fields: [sourceId], references: [id])
+  destinationId String
+  destination Stock @relation("Destination", fields: [destinationId], references: [id])
+  amount BigInt
+  cost BigInt
+  actorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Movement {
+  id String @id @default(uuid())
+  stockId String
+  stock Stock @relation(fields: [stockId], references: [id])
+  reference String
+  kind String
+  amount BigInt
+  actorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+  actorId String
+  action String
+  reference String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Journal {
+  id String @id @default(uuid())
+  reference String @unique
+  kind String
+  currency String
+  note String @default("")
+  actorId String
+  branchId String?
+  agencyId String?
+  lines JournalLine[]
+  scopeAssignment JournalScopeAssignment?
+  cashOwnershipReview JournalCashOwnershipReview?
+  createdAt DateTime @default(now())
+  @@index([branchId, createdAt])
+  @@index([agencyId, createdAt])
+}
+model JournalCashOwnershipReview {
+  id String @id @default(uuid())
+  journalId String @unique
+  journal Journal @relation(fields: [journalId], references: [id])
+  classification String
+  branchId String?
+  agencyId String?
+  evidenceReference String
+  reason String
+  requesterId String
+  approverId String
+  approvalRequestId String @unique
+  createdAt DateTime @default(now())
+}
+model JournalScopeAssignment {
+  id String @id @default(uuid())
+  journalId String @unique
+  journal Journal @relation(fields: [journalId], references: [id])
+  classification String
+  branchId String?
+  agencyId String?
+  evidenceReference String
+  reason String
+  requesterId String
+  approverId String
+  approvalRequestId String @unique
+  createdAt DateTime @default(now())
+  @@index([branchId, agencyId])
+}
+model JournalLine {
+  id String @id @default(uuid())
+  journalId String
+  journal Journal @relation(fields: [journalId], references: [id])
+  account String
+  partyId String @default("")
+  debit BigInt @default(0)
+  credit BigInt @default(0)
+  @@index([account, partyId])
+}
+model Employee {
+  id String @id @default(uuid())
+  name String
+  phone String @default("")
+  salary BigInt
+  active Boolean @default(true)
+  users User[]
+  createdAt DateTime @default(now())
+}
+model FinanceOperation {
+  id String @id @default(uuid())
+  reference String @unique
+  kind String
+  currency String
+  amount BigInt
+  partyId String @default("")
+  note String
+  actorId String
+  createdAt DateTime @default(now())
+}
+
+model CommissionPolicy {
+  id String @id
+  enabled Boolean @default(false)
+  basis String?
+  rounding String?
+  updatedById String
+  reason String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CommissionContract {
+  id String @id @default(uuid())
+  targetType String
+  targetId String
+  rateBps Int
+  status String @default("DRAFT")
+  createdById String
+  approvedById String?
+  createdAt DateTime @default(now())
+  approvedAt DateTime?
+  accruals CommissionAccrual[]
+  @@index([targetType, targetId, status])
+}
+
+model CommissionAccrual {
+  id String @id @default(uuid())
+  saleId String
+  sale Sale @relation(fields: [saleId], references: [id])
+  contractId String
+  contract CommissionContract @relation(fields: [contractId], references: [id])
+  targetType String
+  targetId String
+  basis String
+  rounding String
+  base BigInt
+  rateBps Int
+  amount BigInt
+  createdAt DateTime @default(now())
+  @@unique([saleId, contractId])
+  @@index([targetType, targetId])
+}
+
+model PaymentAllocation {
+  id String @id @default(uuid())
+  reference String @unique
+  invoiceType String
+  invoiceId String
+  partyId String
+  method String
+  sourceAdvanceId String?
+  amount BigInt
+  actorId String
+  createdAt DateTime @default(now())
+  @@index([invoiceType, invoiceId])
+  @@index([sourceAdvanceId])
+  @@index([partyId, createdAt])
+}
+
+model ForeignExchange {
+  id String @id @default(uuid())
+  reference String @unique
+  fromCurrency String
+  toCurrency String
+  fromAmount BigInt
+  toAmount BigInt
+  rateNumerator BigInt
+  rateDenominator BigInt
+  note String
+  actorId String
+  createdAt DateTime @default(now())
+}
+
+model AccountingPeriod {
+  id String @id @default(uuid())
+  startsAt DateTime
+  endsAt DateTime
+  closedAt DateTime @default(now())
+  closedById String
+  reason String
+  snapshot Json
+  @@unique([startsAt, endsAt])
+}
+
+model AccountingPeriodPlan {
+  id String @id @default(uuid())
+  startsAt DateTime
+  endsAt DateTime
+  reason String
+  createdById String
+  createdAt DateTime @default(now())
+  closeRequestedById String?
+  closeReason String?
+  closeRequestedAt DateTime?
+  closedPeriodId String? @unique
+  @@unique([startsAt, endsAt])
+}
+
+model ApprovalPolicy {
+  id String @id
+  enabled Boolean @default(false)
+  threshold BigInt?
+  approverRoles String[] @default(["ADMIN", "MANAGER"])
+  updatedById String
+  reason String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ApprovalRequest {
+  id String @id @default(uuid())
+  kind String
+  reference String @unique
+  payload Json
+  amount BigInt
+  currency String
+  status String @default("PENDING")
+  approverRoles String[]
+  requesterId String
+  approverId String?
+  reason String @default("")
+  createdAt DateTime @default(now())
+  decidedAt DateTime?
+  events ApprovalEvent[]
+  saleReversalVerification SaleReversalVerification?
+  @@index([status, createdAt])
+}
+
+model ApprovalEvent {
+  id String @id @default(uuid())
+  requestId String
+  request ApprovalRequest @relation(fields: [requestId], references: [id])
+  actorId String
+  action String
+  reason String
+  createdAt DateTime @default(now())
+  @@index([requestId, createdAt])
+}

@@ -1,0 +1,8 @@
+// Read-only authenticated check against running local development API.
+import assert from 'node:assert/strict';
+const base=process.env.API_BASE_URL||'http://localhost:4000/api/v1';
+const email=process.env.ADMIN_EMAIL,password=process.env.ADMIN_PASSWORD;
+if(!email||!password)throw Error('Set ADMIN_EMAIL and ADMIN_PASSWORD in your terminal');
+async function call(path,body,token){const r=await fetch(`${base}/${path}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});assert.ok(r.ok,`${path}: HTTP ${r.status}`);return r.json();}
+const {token}=await call('login',{email,password});
+try{const d=await call('dashboard',null,token);assert.equal(d.series.length,7);assert.ok(Array.isArray(d.networks));assert.ok(Array.isArray(d.recent));assert.ok(d.finance);assert.equal(d.networks.reduce((a,n)=>a+BigInt(n.sales),0n),BigInt(d.sales));const s=await call('services',null,token);assert.equal(s.postgres,true);for(const p of ['branches','networks','sims','packages','suppliers','customers','agencies','stocks','purchases','sales','transfers','movements','finance','employees','journals','balances','reports','users','audit']){const r=await call(p,null,token);assert.ok(Array.isArray(r.rows));if(p==='networks')for(const row of r.rows){assert.match(row.available,/^\d+$/);assert.match(row.reserved,/^\d+$/);}if(p==='agencies')for(const row of r.rows)assert.equal(typeof row.province,'string');if(p==='finance'){assert.ok(r.summary);assert.match(r.summary.afn,/^-?\d+$/);assert.match(r.summary.usd,/^-?\d+$/);}}console.log('Dashboard, database and nineteen list endpoints passed. No business records modified.');}finally{await call('logout',{},token);}
