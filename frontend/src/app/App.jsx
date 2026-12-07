@@ -179,6 +179,21 @@ const translations = {
   status: ['Status', 'Ø­Ø§Ù„Øª', 'ÙˆØ¶Ø¹ÛŒØª'],
   createdAt: ['Created', 'Ù†ÛÙ¼Ù‡', 'ØªØ§Ø±ÛŒØ®'],
   login: ['Sign in', 'Ù†Ù†ÙˆØªÙ„', 'ÙˆØ±ÙˆØ¯'],
+  createAccount: ['Create Account', 'حساب جوړ کړئ', 'ایجاد حساب'],
+  fullName: ['Full Name', 'بشپړ نوم', 'نام کامل'],
+  phoneNumber: ['Phone Number', 'د تلیفون شمېره', 'شماره تلفن'],
+  confirmPassword: ['Confirm Password', 'پاسورډ تایید کړئ', 'تأیید رمز عبور'],
+  showPassword: ['Show password', 'پاسورډ ښکاره کړئ', 'نمایش رمز عبور'],
+  hidePassword: ['Hide password', 'پاسورډ پټ کړئ', 'پنهان کردن رمز عبور'],
+  alreadyAccount: ['Already have an account? Sign in', 'مخکې حساب لرئ؟ ننوتل', 'از قبل حساب دارید؟ ورود'],
+  passwordStrength: ['Password strength', 'د پاسورډ پیاوړتیا', 'قدرت رمز عبور'],
+  weak: ['Weak', 'کمزوری', 'ضعیف'],
+  fair: ['Fair', 'منځنی', 'متوسط'],
+  strong: ['Strong', 'پیاوړی', 'قوی'],
+  passwordsMismatch: ['Passwords do not match.', 'پاسورډونه سره سمون نه لري.', 'رمزها مطابقت ندارند.'],
+  passwordPolicy: ['Use a password between 12 and 256 characters.', 'پاسورډ باید د ۱۲ او ۲۵۶ تورو ترمنځ وي.', 'رمز باید بین ۱۲ تا ۲۵۶ نویسه باشد.'],
+  registrationPending: ['Registration successful. Your account is awaiting administrator approval.', 'ثبت‌نام بریالی شو. ستاسو حساب د مدیر تایید ته په تمه دی.', 'ثبت‌نام موفق بود. حساب شما در انتظار تأیید مدیر است.'],
+  registrationApproved: ['Registration successful. You can now sign in to your account.', 'ثبت‌نام بریالی شو. اوس کولی شئ خپل حساب ته ننوځئ.', 'ثبت‌نام موفق بود. اکنون می‌توانید به حساب خود وارد شوید.'],
   logout: ['Sign out', 'ÙˆØªÙ„', 'Ø®Ø±ÙˆØ¬'],
   email: ['Email', 'Ø¨Ø±ÛÚšÙ†Ø§Ù„ÛŒÚ©', 'Ø§ÛŒÙ…ÛŒÙ„'],
   password: ['Password', 'Ù¾Ù¼Ù†ÙˆÙ…', 'Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±'],
@@ -1080,6 +1095,38 @@ export default function App() {
       () => localStorage.getItem('m2u.sidebar.compact') === 'true',
     ),
     [show, setShow] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState('');
+  const [registrationError, setRegistrationError] = useState('');
+  const [registrationPassword, setRegistrationPassword] = useState('');
+  async function submitRegistration(e) {
+    e.preventDefault();
+    const registrationForm = e.currentTarget;
+    setRegistrationError('');
+    setRegistrationMessage('');
+    const values = new FormData(e.currentTarget);
+    const password = String(values.get('password') || '');
+    if (password.length < 12 || password.length > 256) {
+      setRegistrationError('passwordPolicy');
+      return;
+    }
+    if (password !== values.get('confirmPassword')) {
+      setRegistrationError('passwordsMismatch');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await call('register', { name: values.get('name'), email: values.get('email'), phone: values.get('phone'), password, confirmPassword: values.get('confirmPassword') });
+      setRegistrationMessage(result.code === 'REGISTRATION_PENDING' ? 'registrationPending' : 'registrationApproved');
+      registrationForm.reset();
+      setRegistrationPassword('');
+    } catch (error) {
+      setRegistrationError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     const onInstall = (e) => setInstallPrompt(e.detail);
     window.addEventListener('afghan-power-install-prompt', onInstall);
@@ -2341,13 +2388,26 @@ export default function App() {
           </div>
           <h1>M2U &amp; Top-Up</h1>
           <p>Afghan Power</p>
-          {loginChallenge && (
+          {!registering && loginChallenge && (
             <section className="login-verification" aria-labelledby="login-verification-title">
               <h2 id="login-verification-title">{t('verifyIdentity')}</h2>
               <p>{t('factorLoginHint')}</p>
             </section>
           )}
-          <form onSubmit={login}>
+          {registering ? (
+            <form className="registration-form" onSubmit={submitRegistration}>
+              <label>{t('fullName')}<input name="name" required maxLength={160} autoComplete="name" /></label>
+              <label>{t('email')}<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+              <label>{t('phoneNumber')}<input name="phone" type="tel" required maxLength={32} autoComplete="tel" /></label>
+              <label>{t('password')}<div className="password"><input name="password" type={show ? 'text' : 'password'} required minLength={12} maxLength={256} autoComplete="new-password" value={registrationPassword} onChange={(e) => setRegistrationPassword(e.target.value)} /><button type="button" onClick={() => setShow(!show)} aria-label={t(show ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
+              <div className="password-strength" aria-live="polite"><span>{t('passwordStrength')}</span><strong data-strength={registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair'}>{t(registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair')}</strong></div>
+              <label>{t('confirmPassword')}<div className="password"><input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required minLength={12} maxLength={256} autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
+              {registrationError && <p role="alert" className="error">{registrationError === 'passwordPolicy' ? t('passwordPolicy') : t(registrationError)}</p>}
+              {registrationMessage && <p role="status" className="registration-note">{t(registrationMessage)}</p>}
+              <button className="primary" type="submit">{t('createAccount')}</button>
+              <button type="button" className="login-back registration-link" onClick={() => { setRegistering(false); setRegistrationError(''); setRegistrationMessage(''); }}>{t('alreadyAccount')}</button>
+            </form>
+          ) : <form onSubmit={login}>
             {!loginChallenge ? (
               <>
                 <label>
@@ -2408,7 +2468,8 @@ export default function App() {
                 </button>
               </>
             )}
-          </form>
+          </form>}
+          {!registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
           {error && (
             <p role="alert" className="error">
               {error}

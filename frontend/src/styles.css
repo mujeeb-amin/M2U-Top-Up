@@ -685,10 +685,12 @@ label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){display:flex;
 .dashboard-summary-flat-grid .summary-copy{gap:4px}
 .dashboard-summary-flat-grid .summary-copy small{font-size:13px;font-weight:650;color:var(--ink)}
 .dashboard-summary-flat-grid .summary-copy strong{font-size:clamp(16px,1.2vw,19px);line-height:1.2;white-space:nowrap;letter-spacing:-.25px}
+.dashboard-summary-flat-grid .summary-copy strong.summary-cash-balances{display:grid;gap:2px;font-size:15px;line-height:1.15;white-space:normal;letter-spacing:0}
+.dashboard-summary-flat-grid .summary-cash-balances span{white-space:nowrap}
 @media(min-width:1201px){.dashboard-summary-flat-grid:has(>.summary-card:last-child:nth-child(5n+1))>.summary-card:last-child{grid-column:3}}
 @media(max-width:1200px){.dashboard-summary-flat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
 @media(max-width:1200px) and (min-width:721px){.dashboard-summary-flat-grid:has(>.summary-card:last-child:nth-child(3n+1))>.summary-card:last-child{grid-column:2}}
-@media(max-width:720px){.dashboard-summary-flat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dashboard-summary-flat-grid:has(>.summary-card:last-child:nth-child(2n+1))>.summary-card:last-child{grid-column:2}.dashboard-summary-flat-grid .summary-card{min-height:92px;padding:10px;gap:8px}.dashboard-summary-flat-grid .summary-icon{width:38px;height:38px}.dashboard-summary-flat-grid .summary-copy small{font-size:10px}.dashboard-summary-flat-grid .summary-copy strong{font-size:clamp(14px,3.2vw,17px)}}
+@media(max-width:720px){.dashboard-summary-flat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dashboard-summary-flat-grid:has(>.summary-card:last-child:nth-child(2n+1))>.summary-card:last-child{grid-column:1/-1}.dashboard-summary-flat-grid .summary-card{min-height:92px;padding:10px;gap:8px}.dashboard-summary-flat-grid .summary-icon{width:38px;height:38px}.dashboard-summary-flat-grid .summary-copy small{font-size:10px}.dashboard-summary-flat-grid .summary-copy strong{font-size:clamp(14px,3.2vw,17px)}}
 .dashboard-kpi,.dashboard-summary-flat-grid .summary-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .dashboard-kpi:hover:not(:disabled),.dashboard-summary-flat-grid .summary-card:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 26px #07152a35}
 .dashboard-summary-flat-grid .summary-card:not(:disabled):hover{border-color:#ffffff1e;background:var(--panel)}
@@ -698,6 +700,20 @@ label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){display:flex;
 .login-verification h2{font-size:18px;margin:0 0 4px}
 .login-verification p{font-size:13px;color:var(--muted);margin:0}
 .login-card .login-back{width:100%;background:transparent}
+.login-card:has(.registration-form){max-height:none;overflow:visible}
+.registration-form{display:grid;gap:10px;margin-top:18px;text-align:start}
+.registration-form>label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.registration-form input{width:100%;min-width:0}
+.registration-form .password{display:flex;align-items:center}
+.registration-form .password input{flex:1}
+.registration-form .password button{display:grid;place-items:center;min-width:42px;padding:8px;margin-inline-start:-48px;z-index:1;background:transparent;border:0}
+.registration-form .password-strength{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-top:-5px}
+.password-strength strong[data-strength="weak"]{color:#d34b4b}.password-strength strong[data-strength="fair"]{color:#c48716}.password-strength strong[data-strength="strong"]{color:#15945b}
+.registration-form .registration-note{margin:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--soft);font-size:13px;line-height:1.5}
+.login-card .registration-link{margin-top:8px;color:var(--primary);font-weight:650;text-decoration:none}
+.login-card .registration-link:hover{text-decoration:underline}
+.registration-form input:-webkit-autofill,.registration-form input:-webkit-autofill:hover,.registration-form input:-webkit-autofill:focus{ -webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px var(--panel) inset;caret-color:var(--ink);transition:background-color 99999s ease-out 0s}
+@media(max-width:520px){.login-card:has(.registration-form){width:min(100% - 24px,460px);padding:22px 18px}.registration-form{gap:8px}.registration-form>label{font-size:12px}}
 .account-menu-wrapper{position:relative;display:inline-flex}
 .account-menu-toggle{padding:0;border:0;min-height:37px;cursor:pointer}
 .account-menu{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:25;min-width:210px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}

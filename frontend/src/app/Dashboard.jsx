@@ -12,12 +12,20 @@ const dayLabel = (value, language) => new Intl.DateTimeFormat(language, { month:
 function Card({ item, t, format, language, can, go, activate }) {
   const allowed = item.permission ? can(item.permission) : false;
   const label = t(item.label);
-  const display = item.money
-    ? `${valueOrDash(item.value, format)}${item.value == null ? '' : ` ${item.currency ?? 'AFN'}`}`
+  const combinedCash = item.money && item.secondaryValue !== undefined;
+  const display = item.money && item.secondaryValue !== undefined
+    ? `${valueOrDash(item.value, format)} AFN · ${valueOrDash(item.secondaryValue, format)} USD`
+    : item.money
+      ? `${valueOrDash(item.value, format)}${item.value == null ? '' : ` ${item.currency ?? 'AFN'}`}`
     : item.value == null ? '—' : countFormat(item.value, language);
   const content = <>
     <span className="summary-icon"><Icon name={item.icon} size={19} /></span>
-    <span className="summary-copy"><small>{label}</small><strong>{display}</strong></span>
+    <span className="summary-copy">
+      <small>{label}</small>
+      {combinedCash
+        ? <strong className="summary-cash-balances"><span>{valueOrDash(item.value, format)} AFN</span><span>{valueOrDash(item.secondaryValue, format)} USD</span></strong>
+        : <strong>{display}</strong>}
+    </span>
     {allowed && <Icon name="chevron" size={15} />}
   </>;
   const onClick = () => item.action ? activate({ page: item.page ?? 'finance', action: item.action }) : go(item.page);
@@ -58,8 +66,7 @@ export function Dashboard({ data, t, format, go, quick, can, activate, health, u
       { label: 'commissions', value: financial?.commissions, money: true, icon: 'commissions', action: 'commissions', permission: 'commissions', tone: 'purple' },
       { label: 'receivables', value: financial?.receivables, money: true, icon: 'balances', page: 'statements', permission: 'statements', tone: 'blue' },
       { label: 'payables', value: financial?.payables, money: true, icon: 'suppliers', page: 'finance', permission: 'finance', tone: 'cyan' },
-      { label: 'cashAFN', value: financial?.afn, money: true, icon: 'finance', currency: 'AFN', page: 'finance', permission: 'finance', tone: 'green' },
-      { label: 'cashUSD', value: financial?.usd, money: true, icon: 'finance', currency: 'USD', page: 'finance', permission: 'finance', tone: 'blue' },
+      { label: 'cashBalances', value: financial?.afn, secondaryValue: financial?.usd, money: true, icon: 'finance', page: 'finance', permission: 'finance', tone: 'green' },
     ] },
   ];
   const max = Math.max(1, ...data.series.flatMap((row) => [Number(row.sales ?? 0), Number(row.purchases ?? 0), Math.abs(Number(row.profit ?? 0))]));

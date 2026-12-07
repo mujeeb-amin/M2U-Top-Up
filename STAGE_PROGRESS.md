@@ -172,3 +172,7 @@ Zero-data chart display — 2026-12-05: fixed the seven-day chart's all-zero cas
 Dashboard summary-card placement — 2026-12-05: the Directory and Financial summary groups now appear directly beneath the primary KPI row, before the chart/action row. Verified by a browser ordering assertion, Playwright QA, lint and build.
 
 KPI card sizing refinement — 2026-12-05: scaled the five primary KPI cards and icons to the provided reference on wide displays, with narrower viewport rules to prevent clipping. Playwright, lint and build passed.
+
+### Configurable self-registration approval (2026-12-07)
+
+Added `REGISTRATION_REQUIRE_ADMIN_APPROVAL`. Local `.env` and `.env.example` use `false`; the backend defaults to requiring approval when the flag is missing. Immediate registrations activate with APPROVED status, SALES role and explicitly empty configured permissions; backend authorization permits only the dashboard/self-profile baseline. With approval enabled, new records remain inactive/PENDING. Registration never changes existing pending/rejected records. Both modes, duplicate/concurrent submission, invalid email, existing approved login, pending login rejection, and denial of user/finance modules were verified on isolated PostgreSQL databases. No migration was added or applied to the active database; the existing public-registration migration was reused in isolated tests.

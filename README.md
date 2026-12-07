@@ -129,3 +129,7 @@ The seven-day chart's all-zero state now displays a zero baseline, daily markers
 Directory and Financial summary cards now appear immediately beneath the primary KPI cards, before charts and quick actions. Browser QA checks this ordering.
 
 The five primary KPI cards now use larger icons, values and spacing on wide displays to match the latest reference, with smaller responsive sizes where needed to keep labels and currencies visible.
+
+## Self-registration
+
+`REGISTRATION_REQUIRE_ADMIN_APPROVAL` controls public registration. Set it to `false` to approve and activate newly registered accounts immediately; they receive the restricted `SALES` role with explicitly empty module permissions. Set it to `true` to create inactive pending accounts that cannot sign in until existing administrator user-management flows approve and assign access. The backend defaults to requiring approval if the setting is absent. Existing pending or rejected registrations are never changed by this flag. The example and local development `.env` set the flag to `false`; keep `.env` private.

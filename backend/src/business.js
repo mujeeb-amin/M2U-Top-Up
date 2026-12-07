@@ -439,8 +439,34 @@ function redact(path, row, user) {
 const limits = new Map();
 const factorLimits = new Map();
 const loginChallenges = new Map();
+const registrationLimits = new Map();
+const registrationRequiresApproval = () =>
+  String(process.env.REGISTRATION_REQUIRE_ADMIN_APPROVAL ?? 'true').trim().toLowerCase() !== 'false';
 export function businessRouter() {
   const r = Router();
+  r.post('/register', async (req, res) => {
+    const now = Date.now();
+    for (const [ip, state] of registrationLimits) if (state.until < now) registrationLimits.delete(ip);
+    const ip = req.ip || 'unknown';
+    let state = registrationLimits.get(ip);
+    if (!state || state.until < now) { state = { count: 0, until: now + 60 * 60_000 }; registrationLimits.set(ip, state); }
+    if (++state.count > 5) fail('Too many registration attempts. Try again later.', 429);
+    const name = str(req.body?.name, 160);
+    const email = str(req.body?.email, 254).toLowerCase();
+    const phone = str(req.body?.phone, 32);
+    const password = passwordInput(req.body?.password);
+    if (password !== req.body?.confirmPassword) fail('Passwords do not match');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Invalid email address');
+    if (!/^\+?[0-9][0-9\s().-]{5,30}$/.test(phone)) fail('Invalid phone number');
+    const requiresApproval = registrationRequiresApproval();
+    try {
+      await db.user.create({ data: { name, email, phone, passwordHash: passwordHash(password), role: 'SALES', permissions: [], permissionsConfigured: true, active: !requiresApproval, registrationStatus: requiresApproval ? 'PENDING' : 'APPROVED' } });
+    } catch (error) {
+      // Same response for duplicate and new addresses prevents account enumeration.
+      if (error.code !== 'P2002') throw error;
+    }
+    res.status(202).json({ code: requiresApproval ? 'REGISTRATION_PENDING' : 'REGISTRATION_APPROVED' });
+  });
   r.post('/login', async (req, res) => {
     const email = str(req.body.email).toLowerCase(),
       password = req.body?.password;
@@ -466,7 +492,7 @@ export function businessRouter() {
       where: { email },
       include: assignmentRelations,
     });
-    if (!u || !u.active || !verify(password, u.passwordHash))
+    if (!u || !u.active || u.registrationStatus !== 'APPROVED' || !verify(password, u.passwordHash))
       fail('Invalid credentials', 401);
     assertAssignment(u);
     if (u.totpSecret && !req.body?.factor) {
@@ -582,7 +608,7 @@ export function businessRouter() {
       where: { tokenHash: hash(token) },
       include: { user: { include: assignmentRelations } },
     });
-    if (!s || s.expiresAt < new Date() || !s.user.active)
+    if (!s || s.expiresAt < new Date() || !s.user.active || s.user.registrationStatus !== 'APPROVED')
       fail('Session expired', 401);
     if (req.path !== '/logout') assertAssignment(s.user);
     req.user = s.user;

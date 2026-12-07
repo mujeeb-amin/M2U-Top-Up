@@ -38,6 +38,8 @@ export type UserMinAggregateOutputType = {
   id: string | null
   name: string | null
   email: string | null
+  phone: string | null
+  registrationStatus: string | null
   passwordHash: string | null
   role: string | null
   permissionsConfigured: boolean | null
@@ -57,6 +59,8 @@ export type UserMaxAggregateOutputType = {
   id: string | null
   name: string | null
   email: string | null
+  phone: string | null
+  registrationStatus: string | null
   passwordHash: string | null
   role: string | null
   permissionsConfigured: boolean | null
@@ -76,6 +80,8 @@ export type UserCountAggregateOutputType = {
   id: number
   name: number
   email: number
+  phone: number
+  registrationStatus: number
   passwordHash: number
   role: number
   permissions: number
@@ -107,6 +113,8 @@ export type UserMinAggregateInputType = {
   id?: true
   name?: true
   email?: true
+  phone?: true
+  registrationStatus?: true
   passwordHash?: true
   role?: true
   permissionsConfigured?: true
@@ -126,6 +134,8 @@ export type UserMaxAggregateInputType = {
   id?: true
   name?: true
   email?: true
+  phone?: true
+  registrationStatus?: true
   passwordHash?: true
   role?: true
   permissionsConfigured?: true
@@ -145,6 +155,8 @@ export type UserCountAggregateInputType = {
   id?: true
   name?: true
   email?: true
+  phone?: true
+  registrationStatus?: true
   passwordHash?: true
   role?: true
   permissions?: true
@@ -253,6 +265,8 @@ export type UserGroupByOutputType = {
   id: string
   name: string
   email: string
+  phone: string | null
+  registrationStatus: string
   passwordHash: string
   role: string
   permissions: string[]
@@ -297,6 +311,8 @@ export type UserWhereInput = {
   id?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
+  phone?: Prisma.StringNullableFilter<"User"> | string | null
+  registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
   permissions?: Prisma.StringNullableListFilter<"User">
@@ -324,6 +340,8 @@ export type UserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
   permissions?: Prisma.SortOrder
@@ -354,6 +372,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   name?: Prisma.StringFilter<"User"> | string
+  phone?: Prisma.StringNullableFilter<"User"> | string | null
+  registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
   permissions?: Prisma.StringNullableListFilter<"User">
@@ -381,6 +401,8 @@ export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
   permissions?: Prisma.SortOrder
@@ -410,6 +432,8 @@ export type UserScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"User"> | string
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
+  phone?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  registrationStatus?: Prisma.StringWithAggregatesFilter<"User"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   role?: Prisma.StringWithAggregatesFilter<"User"> | string
   permissions?: Prisma.StringNullableListFilter<"User">
@@ -431,6 +455,8 @@ export type UserCreateInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -455,6 +481,8 @@ export type UserUncheckedCreateInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -479,6 +507,8 @@ export type UserUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -503,6 +533,8 @@ export type UserUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -527,6 +559,8 @@ export type UserCreateManyInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -548,6 +582,8 @@ export type UserUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -566,6 +602,8 @@ export type UserUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -605,6 +643,8 @@ export type UserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
   permissions?: Prisma.SortOrder
@@ -630,6 +670,8 @@ export type UserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
   permissionsConfigured?: Prisma.SortOrder
@@ -649,6 +691,8 @@ export type UserMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
   permissionsConfigured?: Prisma.SortOrder
@@ -723,13 +767,13 @@ export type UserCreatetotpRecoveryHashesInput = {
   set: string[]
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type UserUpdatepermissionsInput = {
   set?: string[]
   push?: string | string[]
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -879,6 +923,8 @@ export type UserCreateWithoutBranchInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -902,6 +948,8 @@ export type UserUncheckedCreateWithoutBranchInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -954,6 +1002,8 @@ export type UserScalarWhereInput = {
   id?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
+  phone?: Prisma.StringNullableFilter<"User"> | string | null
+  registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
   permissions?: Prisma.StringNullableListFilter<"User">
@@ -975,6 +1025,8 @@ export type UserCreateWithoutSessionsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -998,6 +1050,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1037,6 +1091,8 @@ export type UserUpdateWithoutSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1060,6 +1116,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1083,6 +1141,8 @@ export type UserCreateWithoutAgencyInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1106,6 +1166,8 @@ export type UserUncheckedCreateWithoutAgencyInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1155,6 +1217,8 @@ export type UserCreateWithoutSaleReversalRequestsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1178,6 +1242,8 @@ export type UserUncheckedCreateWithoutSaleReversalRequestsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1206,6 +1272,8 @@ export type UserCreateWithoutSaleReversalVerificationsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1229,6 +1297,8 @@ export type UserUncheckedCreateWithoutSaleReversalVerificationsInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1268,6 +1338,8 @@ export type UserUpdateWithoutSaleReversalRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1291,6 +1363,8 @@ export type UserUncheckedUpdateWithoutSaleReversalRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1325,6 +1399,8 @@ export type UserUpdateWithoutSaleReversalVerificationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1348,6 +1424,8 @@ export type UserUncheckedUpdateWithoutSaleReversalVerificationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1371,6 +1449,8 @@ export type UserCreateWithoutEmployeeInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1394,6 +1474,8 @@ export type UserUncheckedCreateWithoutEmployeeInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1443,6 +1525,8 @@ export type UserCreateManyBranchInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1463,6 +1547,8 @@ export type UserUpdateWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1486,6 +1572,8 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1509,6 +1597,8 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1529,6 +1619,8 @@ export type UserCreateManyAgencyInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1549,6 +1641,8 @@ export type UserUpdateWithoutAgencyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1572,6 +1666,8 @@ export type UserUncheckedUpdateWithoutAgencyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1595,6 +1691,8 @@ export type UserUncheckedUpdateManyWithoutAgencyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1615,6 +1713,8 @@ export type UserCreateManyEmployeeInput = {
   id?: string
   name: string
   email: string
+  phone?: string | null
+  registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
@@ -1635,6 +1735,8 @@ export type UserUpdateWithoutEmployeeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1658,6 +1760,8 @@ export type UserUncheckedUpdateWithoutEmployeeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1681,6 +1785,8 @@ export type UserUncheckedUpdateManyWithoutEmployeeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
@@ -1750,6 +1856,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   id?: boolean
   name?: boolean
   email?: boolean
+  phone?: boolean
+  registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
   permissions?: boolean
@@ -1778,6 +1886,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   name?: boolean
   email?: boolean
+  phone?: boolean
+  registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
   permissions?: boolean
@@ -1802,6 +1912,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   name?: boolean
   email?: boolean
+  phone?: boolean
+  registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
   permissions?: boolean
@@ -1826,6 +1938,8 @@ export type UserSelectScalar = {
   id?: boolean
   name?: boolean
   email?: boolean
+  phone?: boolean
+  registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
   permissions?: boolean
@@ -1843,7 +1957,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "passwordHash" | "role" | "permissions" | "permissionsConfigured" | "active" | "branchId" | "agencyId" | "totpSecret" | "totpPendingSecret" | "totpPendingAt" | "totpLastStep" | "totpRecoveryHashes" | "employeeId" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "phone" | "registrationStatus" | "passwordHash" | "role" | "permissions" | "permissionsConfigured" | "active" | "branchId" | "agencyId" | "totpSecret" | "totpPendingSecret" | "totpPendingAt" | "totpLastStep" | "totpRecoveryHashes" | "employeeId" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.User$branchArgs<ExtArgs>
   employee?: boolean | Prisma.User$employeeArgs<ExtArgs>
@@ -1878,6 +1992,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     id: string
     name: string
     email: string
+    phone: string | null
+    registrationStatus: string
     passwordHash: string
     role: string
     permissions: string[]
@@ -2325,6 +2441,8 @@ export interface UserFieldRefs {
   readonly id: Prisma.FieldRef<"User", 'String'>
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
+  readonly phone: Prisma.FieldRef<"User", 'String'>
+  readonly registrationStatus: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly role: Prisma.FieldRef<"User", 'String'>
   readonly permissions: Prisma.FieldRef<"User", 'String[]'>

@@ -119,6 +119,8 @@ export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
   email: 'email',
+  phone: 'phone',
+  registrationStatus: 'registrationStatus',
   passwordHash: 'passwordHash',
   role: 'role',
   permissions: 'permissions',
