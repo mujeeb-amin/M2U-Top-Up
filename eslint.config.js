@@ -26,4 +26,17 @@ export default [
       globals: { ...globals.node, ...globals.browser },
     },
   },
+  {
+    files: [
+      'scripts/prepare-demo-db.mjs',
+      'scripts/migrate-demo.mjs',
+      'scripts/start-demo.mjs',
+      'scripts/verify-demo.mjs',
+      'scripts/migrate-neon-demo.mjs',
+      'scripts/verify-neon-demo.mjs',
+    ],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 ];

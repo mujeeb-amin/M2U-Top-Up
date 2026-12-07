@@ -436,21 +436,40 @@ function redact(path, row, user) {
   delete row.actorId;
   return row;
 }
-const limits = new Map();
-const factorLimits = new Map();
-const loginChallenges = new Map();
-const registrationLimits = new Map();
+let lastAuthStateCleanup = 0;
+async function cleanupAuthState() {
+  if (Date.now() - lastAuthStateCleanup < 5 * 60_000) return;
+  lastAuthStateCleanup = Date.now();
+  const expiredBefore = new Date(Date.now() - 5 * 60_000);
+  await Promise.all([
+    db.authRateLimit.deleteMany({ where: { expiresAt: { lt: expiredBefore } } }),
+    db.loginChallenge.deleteMany({ where: { expiresAt: { lt: expiredBefore } } }),
+  ]);
+}
+async function consumeRateLimit(key, maximum, windowMs) {
+  await cleanupAuthState();
+  const rows = await db.$queryRawUnsafe(
+    `INSERT INTO "AuthRateLimit" ("key", "count", "expiresAt", "updatedAt")
+     VALUES ($1, 1, now() + ($3::double precision * interval '1 millisecond'), now())
+     ON CONFLICT ("key") DO UPDATE SET
+       "count" = CASE WHEN "AuthRateLimit"."expiresAt" <= now() THEN 1 ELSE "AuthRateLimit"."count" + 1 END,
+       "expiresAt" = CASE WHEN "AuthRateLimit"."expiresAt" <= now() THEN now() + ($3::double precision * interval '1 millisecond') ELSE "AuthRateLimit"."expiresAt" END,
+       "updatedAt" = now()
+     RETURNING "count", ("count" <= $2::integer) AS "allowed"`,
+    hash(key), maximum, windowMs,
+  );
+  if (!rows[0]?.allowed)
+    fail('Too many attempts. Try again later.', 429);
+}
 const registrationRequiresApproval = () =>
   String(process.env.REGISTRATION_REQUIRE_ADMIN_APPROVAL ?? 'true').trim().toLowerCase() !== 'false';
 export function businessRouter() {
   const r = Router();
   r.post('/register', async (req, res) => {
-    const now = Date.now();
-    for (const [ip, state] of registrationLimits) if (state.until < now) registrationLimits.delete(ip);
+    if (String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true' || String(process.env.PUBLIC_REGISTRATION_ENABLED ?? 'true').trim().toLowerCase() !== 'true')
+      fail('Public registration is disabled', 403);
     const ip = req.ip || 'unknown';
-    let state = registrationLimits.get(ip);
-    if (!state || state.until < now) { state = { count: 0, until: now + 60 * 60_000 }; registrationLimits.set(ip, state); }
-    if (++state.count > 5) fail('Too many registration attempts. Try again later.', 429);
+    await consumeRateLimit(`registration:${ip}`, 5, 60 * 60_000);
     const name = str(req.body?.name, 160);
     const email = str(req.body?.email, 254).toLowerCase();
     const phone = str(req.body?.phone, 32);
@@ -470,23 +489,18 @@ export function businessRouter() {
   r.post('/login', async (req, res) => {
     const email = str(req.body.email).toLowerCase(),
       password = req.body?.password;
+    const demoMode = String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true';
+    const demoAllowedEmail = process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase();
+    if (demoMode && (!demoAllowedEmail || email !== demoAllowedEmail))
+      fail('Invalid credentials', 401);
     if (typeof password !== 'string' || password.length > 256)
       fail('Invalid credentials', 401);
     const now = Date.now();
-    if (limits.size > 10000)
-      for (const [k, v] of limits) if (v.until < now) limits.delete(k);
     for (const [key, max] of [
       [`ip:${req.ip}`, 100],
       [`user:${req.ip}:${email}`, 10],
     ]) {
-      if (limits.size > 10000 && !limits.has(key))
-        fail('Too many attempts', 429);
-      let l = limits.get(key);
-      if (!l || l.until < now) {
-        l = { count: 0, until: now + 60000 };
-        limits.set(key, l);
-      }
-      if (++l.count > max) fail('Too many attempts', 429);
+      await consumeRateLimit(`login:${key}`, max, 60_000);
     }
     const u = await db.user.findUnique({
       where: { email },
@@ -496,17 +510,13 @@ export function businessRouter() {
       fail('Invalid credentials', 401);
     assertAssignment(u);
     if (u.totpSecret && !req.body?.factor) {
-      for (const [key, challenge] of loginChallenges)
-        if (challenge.expiresAt < now) loginChallenges.delete(key);
-      if (loginChallenges.size >= 10_000)
-        fail('Too many verification attempts', 429);
       const challenge = randomBytes(32).toString('hex');
-      loginChallenges.set(challenge, {
+      await db.loginChallenge.create({ data: {
+        tokenHash: hash(challenge),
         userId: u.id,
-        ip: req.ip,
-        expiresAt: now + 5 * 60_000,
-        attempts: 0,
-      });
+        ip: req.ip || 'unknown',
+        expiresAt: new Date(now + 5 * 60_000),
+      } });
       return res.status(202).json({ twoFactorRequired: true, challenge });
     }
     const token = randomBytes(32).toString('hex');
@@ -537,29 +547,28 @@ export function businessRouter() {
     const challenge = req.body?.challenge;
     if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge))
       fail('Invalid credentials', 401);
-    const pending = loginChallenges.get(challenge);
     const now = Date.now();
+    const challengeHash = hash(challenge);
+    const pending = await db.loginChallenge.findUnique({ where: { tokenHash: challengeHash } });
     if (
       !pending ||
-      pending.expiresAt < now ||
-      pending.ip !== req.ip ||
+      pending.expiresAt.getTime() < now ||
+      pending.ip !== (req.ip || 'unknown') ||
       pending.attempts >= 5
     ) {
-      loginChallenges.delete(challenge);
+      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
       fail('Invalid credentials', 401);
     }
-    if (factorLimits.size > 10_000)
-      for (const [key, state] of factorLimits)
-        if (state.until < now) factorLimits.delete(key);
-    const limitKey = `login:${pending.userId}:${req.ip}`;
-    let factorLimit = factorLimits.get(limitKey);
-    if (!factorLimit || factorLimit.until < now) {
-      factorLimit = { count: 0, until: now + 5 * 60_000 };
-      factorLimits.set(limitKey, factorLimit);
+    const limitKey = `login:${pending.userId}:${req.ip || 'unknown'}`;
+    await consumeRateLimit(`factor:${limitKey}`, 10, 5 * 60_000);
+    const attempt = await db.loginChallenge.updateMany({
+      where: { tokenHash: challengeHash, expiresAt: { gt: new Date(now) }, attempts: { lt: 5 } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (!attempt.count) {
+      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
+      fail('Invalid credentials', 401);
     }
-    if (++factorLimit.count > 10)
-      fail('Too many second-factor attempts', 429);
-    pending.attempts += 1;
     const token = randomBytes(32).toString('hex');
     try {
       const user = await tx(async (t) => {
@@ -582,21 +591,20 @@ export function businessRouter() {
         });
         return current;
       });
-      loginChallenges.delete(challenge);
+      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
       res.json({ token, user: safeUser(user) });
     } catch (error) {
       if (error.status === 503) throw error;
       if (error.status !== 401) throw error;
-      if (pending.attempts >= 5) loginChallenges.delete(challenge);
+      if (attempt.count && pending.attempts + 1 >= 5)
+        await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
       fail('Invalid credentials', 401);
     }
   });
-  r.post('/login/cancel-2fa', (req, res) => {
+  r.post('/login/cancel-2fa', async (req, res) => {
     const challenge = req.body?.challenge;
-    const pending = typeof challenge === 'string'
-      ? loginChallenges.get(challenge)
-      : null;
-    if (pending?.ip === req.ip) loginChallenges.delete(challenge);
+    if (typeof challenge === 'string' && /^[a-f0-9]{64}$/.test(challenge))
+      await db.loginChallenge.deleteMany({ where: { tokenHash: hash(challenge), ip: req.ip || 'unknown' } });
     res.json({ cancelled: true });
   });
   r.use(async (req, res, next) => {
@@ -610,27 +618,20 @@ export function businessRouter() {
     });
     if (!s || s.expiresAt < new Date() || !s.user.active || s.user.registrationStatus !== 'APPROVED')
       fail('Session expired', 401);
+    if (String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true' && s.user.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase())
+      fail('Session expired', 401);
     if (req.path !== '/logout') assertAssignment(s.user);
     req.user = s.user;
     req.session = s;
     next();
   });
-  r.use((req, _res, next) => {
+  r.use(async (req, _res, next) => {
     if (
       req.method === 'POST' &&
       (req.path.startsWith('/me/2fa/') || req.path === '/me/password')
     ) {
-      const now = Date.now();
       const key = req.user.id;
-      if (factorLimits.size > 10000)
-        for (const [id, state] of factorLimits)
-          if (state.until < now) factorLimits.delete(id);
-      let state = factorLimits.get(key);
-      if (!state || state.until < now) {
-        state = { count: 0, until: now + 300000 };
-        factorLimits.set(key, state);
-      }
-      if (++state.count > 10) fail('Too many second-factor attempts', 429);
+      await consumeRateLimit(`authenticated-factor:${key}`, 10, 300_000);
     }
     next();
   });
@@ -796,10 +797,12 @@ export function businessRouter() {
     next();
   });
   r.get('/backups', async (req, res) => {
+    if (process.env.VERCEL || String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true') fail('Database backups are unavailable in hosted demo mode', 404);
     if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
     res.json({ backups: await listDatabaseBackups() });
   });
   r.post('/backups', async (req, res) => {
+    if (process.env.VERCEL || String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true') fail('Database backups are unavailable in hosted demo mode', 404);
     if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
     if (databaseBackupInProgress) fail('A database backup is already running', 409);
     databaseBackupInProgress = true;
@@ -813,6 +816,7 @@ export function businessRouter() {
     }
   });
   r.get('/backups/:id/download', async (req, res) => {
+    if (process.env.VERCEL || String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true') fail('Database backups are unavailable in hosted demo mode', 404);
     if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
     if (!backupIdPattern.test(req.params.id)) fail('Backup not found', 404);
     const filePath = join(backupFolder(), `${req.params.id}.dump`);

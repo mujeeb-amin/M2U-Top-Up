@@ -64,6 +64,25 @@ model Session {
   updatedAt DateTime @updatedAt
 }
 
+model AuthRateLimit {
+  key String @id
+  count Int @default(0)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
+}
+
+model LoginChallenge {
+  tokenHash String @id
+  userId String
+  ip String
+  attempts Int @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+  @@index([userId, ip])
+}
+
 model Network {
   id String @id @default(uuid())
   name String

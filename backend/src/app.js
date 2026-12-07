@@ -3,16 +3,22 @@ import express from 'express';
 
 export function createApp(businessRouter) {
   const app = express();
-  if (process.env.NODE_ENV === 'production') {
-    let origin;
-    try { origin = new URL(process.env.FRONTEND_ORIGIN ?? ''); } catch { throw new Error('Production FRONTEND_ORIGIN must be a valid HTTPS origin'); }
-    if (origin.protocol !== 'https:' || !/^[a-f0-9]{64}$/i.test(process.env.TOTP_ENCRYPTION_KEY ?? '')) throw new Error('Production requires HTTPS FRONTEND_ORIGIN and a 32-byte TOTP_ENCRYPTION_KEY');
+  const production = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (production) {
+    if (!/^[a-f0-9]{64}$/i.test(process.env.TOTP_ENCRYPTION_KEY ?? ''))
+      throw new Error('Production requires a 32-byte TOTP_ENCRYPTION_KEY');
+    if (process.env.FRONTEND_ORIGIN) {
+      let origin;
+      try { origin = new URL(process.env.FRONTEND_ORIGIN); } catch { throw new Error('FRONTEND_ORIGIN must be a valid HTTPS origin'); }
+      if (origin.protocol !== 'https:' || origin.origin !== process.env.FRONTEND_ORIGIN)
+        throw new Error('FRONTEND_ORIGIN must be a valid HTTPS origin');
+    }
   }
-  app.use(
-    cors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173' }),
-  );
+  const corsOrigin = process.env.FRONTEND_ORIGIN ?? (production ? null : 'http://localhost:5173');
+  if (corsOrigin) app.use(cors({ origin: corsOrigin }));
+  if (process.env.VERCEL) app.set('trust proxy', 1);
   app.disable("x-powered-by");
-  app.use((req,res,next)=>{res.set({"X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Permissions-Policy":"camera=(), microphone=(), geolocation=()"});if(process.env.NODE_ENV==='production'&&req.secure)res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');next();});
+  app.use((req,res,next)=>{res.set({"X-Content-Type-Options":"nosniff","Cache-Control":"no-store, private","CDN-Cache-Control":"no-store","Vercel-CDN-Cache-Control":"no-store","Referrer-Policy":"no-referrer","Permissions-Policy":"camera=(), microphone=(), geolocation=()"});if(production)res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');next();});
   app.use(express.json({limit:"64kb"}));
 
   app.get('/api/v1/health', (_request, response) => {

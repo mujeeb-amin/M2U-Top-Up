@@ -4,8 +4,14 @@ import { createApp } from './app.js';
 
 dotenv.config({ path: resolve(import.meta.dirname, '../../.env') });
 
-const port = Number(process.env.PORT ?? 4000);
 const { businessRouter } = await import("./business.js");
-createApp(businessRouter()).listen(port, "127.0.0.1", () => {
-  console.log(`M2U Top-Up API listening on http://localhost:${port}`);
-});
+const app = createApp(businessRouter());
+
+export default app;
+
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT ?? 4000);
+  app.listen(port, '127.0.0.1', () => {
+    console.log(`M2U Top-Up API listening on http://127.0.0.1:${port}`);
+  });
+}

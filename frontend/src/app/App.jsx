@@ -18,7 +18,10 @@ import { useLanguage } from '../i18n/LanguageProvider.jsx';
 import { repairMojibake } from '../i18n/messages.js';
 import { downloadXlsx } from '../services/xlsx-export.js';
 const base =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+  import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+const publicRegistrationEnabled =
+  import.meta.env.VITE_DEMO_MODE !== 'true' && import.meta.env.VITE_PUBLIC_REGISTRATION_ENABLED !== 'false';
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const pages = {
   branches: ['name', 'code', 'province', 'district', 'active'],
   networks: ['name', 'code', 'lowStock', 'active'],
@@ -743,7 +746,7 @@ const groups = [
     [
       { id: 'users', page: 'users', icon: 'users' },
       { id: 'audit', page: 'audit', icon: 'audit' },
-      { id: 'backups', page: 'backups', label: 'databaseBackups', icon: 'download' },
+      ...(!demoMode ? [{ id: 'backups', page: 'backups', label: 'databaseBackups', icon: 'download' }] : []),
       { id: 'approval-settings', page: 'approval-settings', icon: 'approvals' },
       { id: 'legacy-ledger-reconciliation', page: 'legacy-ledger-reconciliation', icon: 'reconciliation' },
     ],
@@ -2469,7 +2472,7 @@ export default function App() {
               </>
             )}
           </form>}
-          {!registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
+          {publicRegistrationEnabled && !registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
           {error && (
             <p role="alert" className="error">
               {error}
