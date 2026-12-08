@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { resolve } from 'node:path';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 
 dotenv.config({ path: resolve(import.meta.dirname, '../../.env') });
 

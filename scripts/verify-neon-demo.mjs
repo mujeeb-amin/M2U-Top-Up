@@ -35,7 +35,7 @@ if (users !== 1 || !seededUser?.active || seededUser.registrationStatus !== 'APP
 if (!branches || !agencies || !customers || !suppliers || !employees || !networks || !sims || !packages || !stocks)
   throw new Error('Fictional demo seed verification failed.');
 
-const { createApp } = await import('../backend/src/app.js');
+const { createApp } = await import('../backend/src/create-app.js');
 const { businessRouter } = await import('../backend/src/business.js');
 const server = createServer(createApp(businessRouter()));
 await new Promise((resolveListen, rejectListen) => {

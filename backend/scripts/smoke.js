@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 
 const server = createServer(createApp());
 server.listen(0, '127.0.0.1', async () => {

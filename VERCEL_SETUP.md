@@ -34,7 +34,7 @@ The committed root configuration is:
 }
 ```
 
-The backend is an Express function exported from `backend/src/server.js`. Vercel forwards the original API path, so the existing public routes stay under `/api/v1/*` (for example, `/api/v1/health` and `/api/v1/login`). The frontend uses relative `/api/v1` requests. There are no service bindings because the browser talks to the same-origin API through the public rewrite; internal binding URLs are only for server-to-server calls.
+The backend is an Express function exported from `backend/src/index.js`, which is configured as the backend service entrypoint in `vercel.json`. Vercel forwards the original API path, so the existing public routes stay under `/api/v1/*` (for example, `/api/v1/health` and `/api/v1/login`). The frontend uses relative `/api/v1` requests. There are no service bindings because the browser talks to the same-origin API through the public rewrite; internal binding URLs are only for server-to-server calls.
 
 ## Create a separate Neon database
 
