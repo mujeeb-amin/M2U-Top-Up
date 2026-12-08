@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "build": "node --check src/server.js && node --check src/app.js && node --check src/business.js",
+    "build": "node --check src/server.js && node --check src/app.mjs && node --check src/app.js && node --check src/business.js",
     "postinstall": "prisma generate --config prisma7.config.ts",
     "smoke": "node scripts/smoke.js",
     "smoke:prisma": "node scripts/prisma-client-smoke.js",
