@@ -1,0 +1,27 @@
+.notification-center { min-width: 0; }
+.notification-center-list { display: grid; gap: 8px; }
+.notification-center-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.notification-center-row > div { min-width: 0; flex: 1; }
+.notification-center-row strong, .notification-center-row small { display: block; }
+.notification-center-row small { color: var(--muted); margin-block-start: 3px; }
+.notification-center-row button { flex: none; }
+@media (max-width: 720px) { .notification-center-row { flex-wrap: wrap; } }
+.notification-trigger { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 8px; }
+.notification-trigger span { display: none; }
+.notification-popover { position: absolute; z-index: 20; inset-block-start: calc(100% + 8px); inset-inline-end: 0; width: min(560px, calc(100vw - 24px)); max-height: min(78vh, 720px); overflow: auto; padding: 16px; box-shadow: 0 16px 42px #0003; }
+.notification-center { position: relative; }
+.notification-popover > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notification-popover h2, .notification-popover h3 { margin: 0 0 12px; }
+.notification-popover > header h2 { margin: 0; }
+.notification-preferences { border-block-end: 1px solid var(--line); padding-block-end: 14px; margin-block-end: 14px; }
+.notification-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.notification-option { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.notification-option input { flex: none; margin-block-start: 3px; }
+.notification-option small { display: block; color: var(--muted); margin-block-start: 3px; }
+.notification-preferences .tools { margin-block-start: 12px; }
+.notification-events { display: grid; gap: 8px; }
+.notification-event { display: grid; gap: 3px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.notification-event span, .notification-event time { overflow-wrap: anywhere; }
+.notification-event time { color: var(--muted); font-size: .82em; }
+.notification-center-embedded .notification-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .notification-options, .notification-center-embedded .notification-options { grid-template-columns: 1fr; } .notification-popover { position: fixed; inset-inline: 8px; inset-block-start: 64px; width: auto; max-height: calc(100dvh - 76px); } }

@@ -4,6 +4,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
+import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 import process from 'node:process';
 import console from 'node:console';
 import dotenv from 'dotenv';
@@ -84,7 +86,8 @@ try {
   const applied = await qaDb.query(
     `SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`,
   );
-  assert.equal(applied.rows[0].count, 21, 'all current migrations applied');
+  const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+  assert.equal(applied.rows[0].count, migrationCount, 'all current migrations applied');
 
   async function request(method, path, body, token, expectedStatus = 200) {
     const response = await globalThis.fetch(`${base}/${path}`, {
@@ -107,7 +110,7 @@ try {
       expectedStatus,
       `${method} ${path}: ${JSON.stringify(data)}`,
     );
-    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/i);
     return data;
   }
 
@@ -168,7 +171,7 @@ try {
   const accountantToken = accountantLogin.token;
   const supplier = await request('POST', 'suppliers', { name: `Sale reversal ${tag}`, phone: `071${tag.slice(0, 7)}` }, admin, 201);
   const makeSuccessfulSale = async () => {
-    await request('POST', 'purchases', { reference: `SALE-REV-PUR-${tag}`, stockId: stock.id, supplierId: supplier.id, amount: '10', cost: '100', paid: '100' }, admin, 201);
+    await request('POST', 'purchases', { reference: `SALE-REV-PUR-${tag}`, stockId: stock.id, supplierId: supplier.id, amount: '10', cost: '100', paid: '0' }, admin, 201);
     const sale = await request('POST', 'sales', { reference: `SALE-REV-${tag}`, customerId: customer.id, stockId: stock.id, destination: '0700000001', kind: 'TOPUP', amount: '1', price: '10', paid: '10' }, admin, 201);
     const resolvedSale = await request('POST', `sales/${sale.id}/resolve`, { status: 'SUCCESS', providerReference: `PROVIDER-${tag}` }, admin);
     return resolvedSale;
@@ -463,7 +466,7 @@ try {
   );
 
   console.log(
-    `Targeted reversal approval QA passed on isolated ${qaName}: 21 migrations; no-impact pending, approval, rejection, cancellation, authorization, no self-approval, duplicate/concurrent execution, balances, balanced compensation, original immutability, actor/reference history, insufficient cash, and closed-period protection.`,
+    `Targeted reversal approval QA passed on isolated ${qaName}: ${migrationCount} migrations; no-impact pending, approval, rejection, cancellation, authorization, no self-approval, duplicate/concurrent execution, balances, balanced compensation, original immutability, actor/reference history, insufficient cash, and closed-period protection.`,
   );
 } finally {
   if (api && api.exitCode === null) api.kill();

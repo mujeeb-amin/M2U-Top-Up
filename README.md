@@ -132,4 +132,8 @@ The five primary KPI cards now use larger icons, values and spacing on wide disp
 
 ## Self-registration
 
-`REGISTRATION_REQUIRE_ADMIN_APPROVAL` controls public registration. Set it to `false` to approve and activate newly registered accounts immediately; they receive the restricted `SALES` role with explicitly empty module permissions. Set it to `true` to create inactive pending accounts that cannot sign in until existing administrator user-management flows approve and assign access. The backend defaults to requiring approval if the setting is absent. Existing pending or rejected registrations are never changed by this flag. The example and local development `.env` set the flag to `false`; keep `.env` private.
+Administrators manage public registration and its approval requirement under System Settings. `DEMO_MODE=true` or `PUBLIC_REGISTRATION_ENABLED=false` always blocks public registration. An explicit `REGISTRATION_REQUIRE_ADMIN_APPROVAL=true` always requires approval. When the flag is absent, newly configured installations default to requiring approval until an administrator changes the setting. When the flag is `false`, immediate activation is allowed and administrators can still require approval in Settings.
+
+Public registration always creates a restricted `SALES` account with no assigned permissions. Pending accounts cannot sign in until approved. Approval and rejection require an administrator to re-enter their password and, if enrolled, a second factor. Policy changes apply to new registrations and leave existing decisions intact.
+
+Security Settings configures password length for new and changed passwords, the maximum age of a session, and the sign-in attempt limit per account and IP per minute. The optional administrator 2FA requirement covers Security and Registration policy changes and registration decisions. Existing account enrollment and recovery are managed through the profile.

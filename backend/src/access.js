@@ -42,6 +42,8 @@ export function recordScope(resource, user) {
 }
 
 function roleCanAccess(user, method, path) {
+  if (path === '/notifications' && method === 'GET') return true;
+  if (path === '/notification-preferences' && ['GET', 'PUT'].includes(method)) return true;
   if (method === 'POST' && /^\/sales\/[^/]+\/reverse$/.test(path)) return ['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role);
   if (method === 'GET' && path === '/cash-ownership-reconciliation') return ['ADMIN', 'MANAGER', 'ACCOUNTANT', 'AUDITOR'].includes(user.role);
   if (method === 'POST' && /^\/cash-ownership-reconciliation\/[^/]+\/request$/.test(path)) return ['ADMIN', 'ACCOUNTANT'].includes(user.role);
@@ -186,6 +188,8 @@ const moduleForPath = (method, path) => {
 };
 
 export function canAccess(user, method, path) {
+  if (path === '/notifications' && method === 'GET') return true;
+  if (path === '/notification-preferences' && ['GET', 'PUT'].includes(method)) return true;
   if (user.role === 'ADMIN' || !user.permissionsConfigured)
     return roleCanAccess(user, method, path);
   const permission = moduleForPath(method, path);

@@ -30,9 +30,22 @@ page.setDefaultNavigationTimeout(10000);
 const errors = [];
 const apiCalls = [];
 const mockedRoles = [];
+const settingsFixture = {
+  systemName: 'M2U & Top-Up', companyName: 'Afghan Power', email: '', phone: '', address: '', website: '', logo: null,
+  defaultLanguage: 'en', timeZone: 'Asia/Kabul', dateFormat: 'locale', hourCycle: '24', numberFormat: 'latin',
+  displayCurrency: 'AFN', currencyDisplay: 'code', decimalFormat: 'fixed', thousandsSeparator: true,
+  passwordMinLength: 12, sessionTimeoutMinutes: 480, loginAttemptLimit: 10, requireAdminFactor: false,
+  publicRegistrationEnabled: true, registrationRequiresApproval: false,
+  registration: { enabled: true, requireApproval: false, registrationBlockedByEnvironment: false, approvalRequiredByEnvironment: false },
+  readOnly: false,
+};
+const notificationFixture = { inApp: true, lowStock: true, pendingApproval: true, failedTransaction: true, receivableReminder: true, payableReminder: true, paymentReminder: false };
 page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
-page.on('console', (message) => {
-  if (message.type() === 'error') errors.push(message.text());
+page.on('console', async (message) => {
+  if (message.type() === 'error') {
+    const details = await Promise.all(message.args().map((argument) => argument.jsonValue().catch(() => '[unserializable]')));
+    errors.push(`${message.text()} at ${JSON.stringify(message.location())} args=${JSON.stringify(details)}`);
+  }
 });
 
 const approvals = [
@@ -60,7 +73,7 @@ const dashboard = {
   failed: 0,
   agencies: 0,
   finance: { profit: '123400', afn: '2500000', usd: '15000', availableCredit: '900000', expenses: '12500', commissions: '4000', receivables: '80000', agencyReceivables: '10000', payables: '25000' },
-  summary: { suppliers: 4, branches: 2, employees: 8, activeSims: 12, packages: 6, pendingApprovals: 1, successfulTransactions: 3, failedTransactions: 1, pendingTransactions: 1 },
+  summary: { suppliers: 4, branches: 2, employees: 8, networks: 2, activeSims: 12, packages: 6, pendingApprovals: 1, successfulTransactions: 3, failedTransactions: 1, pendingTransactions: 1 },
   pendingApprovals: [{ id: 'approval-1', reference: 'AP-1', kind: 'FINANCE', amount: '10000', currency: 'AFN' }],
   recentActivities: [{ id: 'activity-1', actorId: 'qa-admin', actorName: 'QA User', action: 'SALE_CREATED', createdAt: '2026-12-03T10:00:00.000Z' }],
   topAgencies: [{ id: 'agency-1', name: 'QA Agency', sales: '45000' }],
@@ -71,7 +84,7 @@ const dashboard = {
   simBalances: [{ id: 'sim-1', number: '0700000000', available: '1000', reserved: '250' }],
 };
 
-await page.route('http://localhost:4000/api/v1/**', async (route) => {
+await page.route(`${site}/api/v1/**`, async (route) => {
   const request = route.request();
   const url = new URL(request.url());
   const path = url.pathname.replace('/api/v1/', '');
@@ -86,13 +99,33 @@ await page.route('http://localhost:4000/api/v1/**', async (route) => {
     return;
   }
   let body = {};
-  if (path === 'login') {
+  if (path === 'branding') {
+    body = { systemName: settingsFixture.systemName, companyName: settingsFixture.companyName, logo: settingsFixture.logo };
+  } else if (path === 'display-preferences') {
+    body = Object.fromEntries(['defaultLanguage', 'timeZone', 'dateFormat', 'hourCycle', 'numberFormat', 'displayCurrency', 'currencyDisplay', 'decimalFormat', 'thousandsSeparator'].map((key) => [key, settingsFixture[key]]));
+  } else if (path === 'system-settings') {
+    if (request.method() === 'PATCH') {
+      const changes = request.postDataJSON();
+      delete changes.password;
+      delete changes.factor;
+      Object.assign(settingsFixture, changes);
+      settingsFixture.registration.requireApproval = settingsFixture.registrationRequiresApproval ?? false;
+    }
+    body = settingsFixture;
+  } else if (path === 'system-information') {
+    body = { version: '1.0.0', environment: 'test', backend: 'healthy', database: 'connected', lastSettingsUpdate: '2026-12-08T00:00:00.000Z', capabilities: { databaseBackups: true, isolatedRestore: true, automaticScheduling: false, rtlLanguages: true } };
+  } else if (path === 'notification-preferences') {
+    if (request.method() === 'PUT') Object.assign(notificationFixture, request.postDataJSON());
+    body = notificationFixture;
+  } else if (path === 'notifications') {
+    body = { rows: [], total: 0 };
+  } else if (path === 'login') {
     const email = request.postDataJSON().email ?? '';
     const role = email.startsWith('sales') ? 'SALES' : 'ADMIN';
     mockedRoles.push(role);
     body = {
       token: 'a'.repeat(64),
-      user: { id: role === 'ADMIN' ? 'qa-admin' : 'qa-sales', name: 'QA User', role, totpEnabled: false },
+      user: { id: role === 'ADMIN' ? 'qa-admin' : 'qa-sales', name: 'QA User', email, role, totpEnabled: false },
     };
   } else if (path === 'dashboard') {
     body = dashboard;
@@ -198,6 +231,78 @@ try {
   await page.screenshot({ path: 'qa-artifacts/ui-polish/dashboard-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
 
+  await page.locator('aside nav button[title="System Settings"]').click();
+  const settingsCategories = page.getByRole('navigation', { name: 'Settings categories' });
+  assert.equal(await settingsCategories.getByRole('button').count(), 10, 'all ten settings categories are present');
+  const generalName = page.getByLabel('Company name');
+  await generalName.fill('Uncommitted QA Name');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await generalName.waitFor();
+  assert.equal(await generalName.inputValue(), 'Afghan Power', 'Reset discards the form draft');
+  await generalName.fill('Browser QA Company');
+  page.once('dialog', async (dialog) => { assert.match(dialog.message(), /unsaved changes/i); await dialog.dismiss(); });
+  await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+  assert.equal(await page.locator('#system-settings-heading').innerText(), 'General Settings', 'cancel keeps the current section and draft');
+  page.once('dialog', (dialog) => dialog.accept());
+  await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+  assert.equal(await page.locator('#system-settings-heading').innerText(), 'Localization');
+  assert.equal(await page.getByLabel('Company name').count(), 0, 'accepted warning leaves the section');
+  await settingsCategories.getByRole('button', { name: 'General Settings' }).click();
+  await page.getByLabel('Company name').fill('Browser QA Company');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'qa-logo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jgU8AAAAASUVORK5CYII=', 'base64'),
+  });
+  await page.locator('.system-settings-preview img').waitFor();
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.system-settings-form [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+  await page.reload();
+  await signIn();
+  await page.locator('aside nav button[title="System Settings"]').click();
+  assert.equal(await page.getByLabel('Company name').inputValue(), 'Browser QA Company', 'saved settings persist across page reload');
+  await page.locator('.system-settings-preview img').waitFor();
+  await page.getByRole('button', { name: 'Remove logo' }).click();
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.system-settings-form [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+
+  await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+  await page.getByLabel('Default language').selectOption('fa-AF');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  assert.equal(await page.getByLabel('Default language').inputValue(), 'en', 'Reset restores the saved locale preference');
+  await settingsCategories.getByRole('button', { name: 'Currency Settings' }).click();
+  await page.getByLabel('Preferred display currency').selectOption('USD');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.system-settings-form [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+  await settingsCategories.getByRole('button', { name: 'Security Settings' }).click();
+  await page.getByLabel('Minimum password length').fill('16');
+  await page.getByLabel('Current password').fill('navigation-qa-password');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.system-settings-form [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+  await settingsCategories.getByRole('button', { name: 'Registration Settings' }).click();
+  await page.getByLabel('Public registration').selectOption('false');
+  await page.getByLabel('Current password').fill('navigation-qa-password');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.system-settings-form [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+  await settingsCategories.getByRole('button', { name: 'Notification Settings' }).click();
+  await page.getByRole('heading', { name: 'Notification preferences' }).waitFor();
+  await page.getByLabel('Low stock alerts').uncheck();
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.locator('.notification-center-embedded [role="status"]').filter({ hasText: 'Saved' }).waitFor();
+  await settingsCategories.getByRole('button', { name: 'Appearance' }).click();
+  await page.locator('.system-settings-content select').first().selectOption('dark');
+  assert.equal(await page.locator('html').evaluate((node) => node.classList.contains('dark')), true);
+  await settingsCategories.getByRole('button', { name: 'System Information' }).click();
+  await page.getByText('1.0.0', { exact: true }).waitFor();
+  await settingsCategories.getByRole('button', { name: 'Approval Settings' }).click();
+  await page.getByRole('button', { name: 'Approval Settings', exact: true }).last().click();
+  await page.locator('h1').getByText('Approval Settings').waitFor();
+  await page.locator('aside nav button[title="System Settings"]').click();
+  await page.getByRole('button', { name: 'Backup Settings' }).click();
+  await page.locator('#system-settings-content').getByRole('button', { name: 'Database backups' }).click();
+  await page.locator('h1').getByText('Database backups').waitFor();
+  console.log('Settings browser QA passed: ten categories, Save/Reset, unsaved warning, reload persistence, notification and appearance controls, destinations and system information.');
+
   await page.locator('aside nav button[title="Branches"]').click();
   const branchSearch = page.locator('.table-search input');
   await branchSearch.fill(branchFixture.name);
@@ -217,9 +322,13 @@ try {
   console.log('Navigation QA: edit/delete confirmation sequence passed');
   await page.locator('aside nav button[title="Dashboard"]').click();
   assert.equal(await page.locator('[role="status"].context-note').count(), 0, 'navigation clears the previous mutation notice');
-  const securityButtons = page.locator('header .header-right button[title="Change password"], header .header-right button[title="Two-factor security"]');
-  assert.equal(await securityButtons.count(), 2, 'header provides distinct password and two-factor controls');
-  assert.notEqual(await securityButtons.nth(0).locator('svg path').getAttribute('d'), await securityButtons.nth(1).locator('svg path').getAttribute('d'), 'password and two-factor controls use distinct icons');
+  assert.equal(await page.locator('header button[title="Change password"]').count(), 1, 'header provides the password action');
+  await page.locator('header button[aria-label="My profile"]').click();
+  await page.locator('.personal-profile').waitFor();
+  await page.getByRole('button', { name: 'Two-factor security' }).click();
+  await page.getByRole('dialog', { name: 'Two-factor security' }).waitFor();
+  await page.locator('button[aria-label="Cancel"]').click();
+  await page.locator('aside nav button[title="Dashboard"]').click();
 
   assert.equal(await page.locator('aside nav button.active[title="Dashboard"]').count(), 1);
   await page.locator('aside .nav-group-title[aria-label="OPERATIONS"]').click();

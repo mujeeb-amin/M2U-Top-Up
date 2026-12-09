@@ -30,7 +30,7 @@ page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => {
   if (message.type() === 'error') errors.push(message.text());
 });
-await page.route('http://localhost:4000/api/v1/**', async (route) => {
+await page.route('**/api/v1/**', async (route) => {
   const path = new globalThis.URL(route.request().url()).pathname.replace('/api/v1/', '');
   let body = { rows: [], total: 0, page: 1, pageSize: 25, summary: {} };
   if (path === 'login') {

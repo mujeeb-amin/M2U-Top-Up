@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import dotenv from 'dotenv';
 import process from 'node:process';
@@ -44,7 +44,8 @@ try {
   assert.equal(ready, true);
   db = new Client({ connectionString: qaUrl.toString() }); await db.connect();
   const migration = await db.query('SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL');
-  assert.equal(migration.rows[0].count, 20);
+  const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+  assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
     const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
@@ -220,7 +221,7 @@ try {
   await db.query('INSERT INTO "AccountingPeriod" (id, "startsAt", "endsAt", "closedById", reason, snapshot) VALUES ($1, (CURRENT_TIMESTAMP AT TIME ZONE \'UTC\') - INTERVAL \'1 hour\', (CURRENT_TIMESTAMP AT TIME ZONE \'UTC\') + INTERVAL \'1 hour\', $2, $3, $4::jsonb)', [randomUUID(), managerUser.id, 'QA closed period', '{}']);
   await request('POST', `approvals/${closed.id}/approve`, { reason: 'Closed period check' }, manager, 409);
   assert.equal((await request('GET', `stock-adjustments/${closed.id}`, null, admin)).status, 'PENDING');
-  console.log(`Stock adjustment targeted QA passed on ${name}: 20 migrations, browser request/approval, pending/no posting, shortage/surplus, independent approval, concurrent/duplicate decisions, rejection/cancellation, stale and reserved balances, missing valuation, scoped branch/agency access, balanced journals, reversal, closed period, reconciliation, and audit.`);
+  console.log(`Stock adjustment targeted QA passed on ${name}: ${migrationCount} migrations, browser request/approval, pending/no posting, shortage/surplus, independent approval, concurrent/duplicate decisions, rejection/cancellation, stale and reserved balances, missing valuation, scoped branch/agency access, balanced journals, reversal, closed period, reconciliation, and audit.`);
 } finally {
   if (api && api.exitCode === null) api.kill();
   if (vite && vite.exitCode === null) vite.kill();

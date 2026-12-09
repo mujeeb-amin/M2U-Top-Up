@@ -8,6 +8,34 @@ datasource db {
 }
 
 
+model SystemSettings {
+  id          Int     @id @default(1)
+  systemName  String  @default("M2U & Top-Up")
+  companyName String  @default("Afghan Power")
+  email       String  @default("")
+  phone       String  @default("")
+  address     String  @default("")
+  website     String  @default("")
+  logo        Bytes?
+  logoMime    String?
+  defaultLanguage String @default("en")
+  timeZone        String @default("Asia/Kabul")
+  dateFormat      String @default("locale")
+  hourCycle       String @default("24")
+  numberFormat    String @default("latin")
+  displayCurrency String @default("AFN")
+  currencyDisplay String @default("code")
+  decimalFormat   String @default("fixed")
+  thousandsSeparator Boolean @default(true)
+  passwordMinLength Int @default(12)
+  sessionTimeoutMinutes Int @default(480)
+  loginAttemptLimit Int @default(10)
+  requireAdminFactor Boolean @default(false)
+  publicRegistrationEnabled Boolean @default(true)
+  registrationRequiresApproval Boolean?
+  updatedAt DateTime @updatedAt
+}
+
 model Branch {
   id String @id @default(uuid())
   name String
@@ -45,12 +73,26 @@ model User {
   employeeId String?
   employee Employee? @relation(fields: [employeeId], references: [id])
   agency Agency? @relation("UserAgency", fields: [agencyId], references: [id])
+  notificationPreference NotificationPreference?
   saleReversalRequests SaleReversalVerification[] @relation("SaleReversalRequester")
   saleReversalVerifications SaleReversalVerification[] @relation("SaleReversalVerifier")
   @@index([agencyId])
   @@index([branchId])
   sessions Session[]
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationPreference {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inApp Boolean @default(true)
+  lowStock Boolean @default(true)
+  pendingApproval Boolean @default(true)
+  failedTransaction Boolean @default(true)
+  receivableReminder Boolean @default(true)
+  payableReminder Boolean @default(true)
+  paymentReminder Boolean @default(false)
   updatedAt DateTime @updatedAt
 }
 

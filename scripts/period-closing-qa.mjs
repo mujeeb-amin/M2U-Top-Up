@@ -4,6 +4,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
+import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 
 
 
@@ -44,7 +46,8 @@ try {
   assert.equal(ready, true);
   db = new Client({ connectionString: qaUrl.toString() }); await db.connect();
   const migration = await db.query('SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL');
-  assert.equal(migration.rows[0].count, 20);
+  const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+  assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
     const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
@@ -111,7 +114,7 @@ try {
   await db.query('INSERT INTO "Sim" (id,number,"networkId","updatedAt") VALUES ($1,$2,$3,NOW())', [simId, randomUUID(), networkId]);
   await db.query('INSERT INTO "Stock" (id,code,"simId","branchId",available,value,"updatedAt") VALUES ($1,$2,$3,$4,100,100,NOW())', [stockId, randomUUID(), simId, branchId]);
   await request('POST', 'periods/close', { startsAt: '2004-01-01', endsAt: '2004-02-01', reason: 'Must reject unreconciled inventory' }, independent, 409);
-  console.log(`Period closing QA passed on ${name}: 20 migrations, create/request, independent authorization, pending approval gate, duplicate/concurrent close, posting race, balanced snapshot, immutable history, backdate and unsupported correction protection.`);
+  console.log(`Period closing QA passed on ${name}: ${migrationCount} migrations, create/request, independent authorization, pending approval gate, duplicate/concurrent close, posting race, balanced snapshot, immutable history, backdate and unsupported correction protection.`);
 } finally {
   if (api && api.exitCode === null) api.kill();
   if (vite && vite.exitCode === null) vite.kill();

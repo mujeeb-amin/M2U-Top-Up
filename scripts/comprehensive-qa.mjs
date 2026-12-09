@@ -12,6 +12,7 @@ import dotenv from 'dotenv';
 import { chromium } from 'playwright';
 import { decodeBase32, totpCode } from '../backend/src/totp.js';
 import { balance } from '../backend/src/finance.js';
+import sharp from 'sharp';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -123,7 +124,7 @@ await prisma.branch.upsert({
   create: { name: 'QA Headquarters', code: 'HQ' },
 });
 await prisma.$disconnect();
-const api = spawn(process.execPath, ['backend/src/server.js'], {
+let api = spawn(process.execPath, ['backend/src/server.js'], {
   cwd: root,
   env: qaEnv,
   stdio: 'ignore',
@@ -145,7 +146,7 @@ const web = spawn(
   },
 );
 const stop = () => {
-  api.kill();
+  if (api && api.exitCode === null) api.kill();
   web.kill();
 };
 try {
@@ -209,7 +210,7 @@ try {
       expected,
       `${method} ${path}: ${JSON.stringify(data)}`,
     );
-    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.match(res.headers.get('cache-control') ?? '', /(?:^|,)\s*no-store(?:\s*,|$)/);
     return data;
   }
   const login = await request(
@@ -3341,6 +3342,7 @@ try {
   });
   const failures = [];
   const diagnostic = [];
+  const apiTimings = [];
   page.on('console', (message) =>
     diagnostic.push(`console ${message.type()} ${message.text()}`),
   );
@@ -3356,6 +3358,17 @@ try {
         `response ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`,
       );
   });
+  page.on('requestfinished', (request) => {
+    if (!request.url().includes('/api/v1/')) return;
+    const timing = request.timing();
+    if (timing.responseEnd > 0 && timing.startTime >= 0) {
+      apiTimings.push({
+        method: request.method(),
+        path: new URL(request.url()).pathname,
+        durationMs: timing.responseEnd,
+      });
+    }
+  });
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('requestfailed', (r) => failures.push(`${r.method()} ${r.url()}`));
   try {
@@ -3364,6 +3377,151 @@ try {
     await page.locator('input[name="password"]').fill(qaPassword);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.locator('.hero').waitFor();
+    const ensureBrowserAdmin = async () => {
+      if (await page.locator('input[name="email"]').count()) {
+        await page.locator('input[name="email"]').fill(qaEmail);
+        await page.locator('input[name="password"]').fill(qaPassword);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+      }
+      await page.locator('.hero').waitFor();
+    };
+    await page.locator('.language-trigger').click();
+    await page.locator('.language-option', { hasText: 'English' }).click();
+    const settingsNav = page.locator('aside nav button[title="System Settings"]');
+    const settingsStartedAt = Date.now();
+    const settingsApiStartIndex = apiTimings.length;
+    await settingsNav.click();
+    const settingsCategories = page.getByRole('navigation', { name: 'Settings categories' });
+    assert.equal(await settingsCategories.getByRole('button').count(), 10);
+    await page.getByLabel('Company name').waitFor();
+    const settingsInitialLoadMs = Date.now() - settingsStartedAt;
+    const settingsInitialApiTimings = apiTimings.slice(settingsApiStartIndex);
+    const waitForSettingsSave = () => page.waitForResponse((response) =>
+      response.request().method() === 'PATCH' && response.url().endsWith('/api/v1/system-settings'));
+    await page.getByLabel('Company name').fill('Isolated Browser Company');
+    page.once('dialog', async (dialog) => { assert.match(dialog.message(), /unsaved changes/i); await dialog.dismiss(); });
+    await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+    assert.equal(await page.locator('#system-settings-heading').innerText(), 'General Settings');
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    assert.equal(await page.getByLabel('Company name').inputValue(), 'Afghan Power');
+    await page.locator('input[type="email"]').fill('invalid-email');
+    assert.equal(await page.locator('input[type="email"]').evaluate((input) => input.validity.typeMismatch), true);
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    const browserLogo = await sharp({
+      create: { width: 8, height: 8, channels: 4, background: { r: 35, g: 95, b: 210, alpha: 1 } },
+    }).png().toBuffer();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'qa-logo.png',
+      mimeType: 'image/png',
+      buffer: browserLogo,
+    });
+    await page.locator('.system-settings-preview img').waitFor();
+    await page.getByLabel('Company name').fill('Isolated Browser Company');
+    const generalSave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await generalSave).status(), 200);
+    await page.reload();
+    await ensureBrowserAdmin();
+    await settingsNav.click();
+    assert.equal(await page.getByLabel('Company name').inputValue(), 'Isolated Browser Company');
+    await page.locator('.system-settings-preview img').waitFor();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.locator('input[name="email"]').fill(qaEmail);
+    await page.locator('input[name="password"]').fill(qaPassword);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.locator('.hero').waitFor();
+    await settingsNav.click();
+    assert.equal(await page.getByLabel('Company name').inputValue(), 'Isolated Browser Company');
+    const logoRemovalSave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Remove logo' }).click();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await logoRemovalSave).status(), 200);
+    await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+    await page.getByLabel('Default language').selectOption('fa-AF');
+    const localizationSave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await localizationSave).status(), 200);
+    await page.reload();
+    await ensureBrowserAdmin();
+    await settingsNav.click();
+    await settingsCategories.getByRole('button', { name: 'Localization' }).click();
+    assert.equal(await page.getByLabel('Default language').inputValue(), 'fa-AF');
+    await settingsCategories.getByRole('button', { name: 'Currency Settings' }).click();
+    await page.getByLabel('Preferred display currency').selectOption('USD');
+    const currencySave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await currencySave).status(), 200);
+    await settingsCategories.getByRole('button', { name: 'Security Settings' }).click();
+    await page.getByLabel('Minimum password length').fill('13');
+    await page.getByLabel('Current password').fill(qaPassword);
+    const securitySave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await securitySave).status(), 200);
+    await settingsCategories.getByRole('button', { name: 'Registration Settings' }).click();
+    await page.getByLabel('Public registration').selectOption('false');
+    await page.getByLabel('Current password').fill(qaPassword);
+    const registrationSave = waitForSettingsSave();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await registrationSave).status(), 200);
+    await settingsCategories.getByRole('button', { name: 'Notification Settings' }).click();
+    await page.getByRole('heading', { name: 'Notification preferences' }).waitFor();
+    await page.getByLabel('Low stock alerts').uncheck();
+    const notificationSave = page.waitForResponse((response) =>
+      response.request().method() === 'PUT' && response.url().endsWith('/api/v1/notification-preferences'));
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal((await notificationSave).status(), 200);
+    await settingsCategories.getByRole('button', { name: 'Appearance' }).click();
+    const themeSelect = page.locator('.system-settings-content select').first();
+    for (const theme of ['light', 'dark', 'system']) await themeSelect.selectOption(theme);
+    await settingsCategories.getByRole('button', { name: 'System Information' }).click();
+    await page.getByText('1.0.0', { exact: true }).waitFor();
+    await settingsCategories.getByRole('button', { name: 'Approval Settings' }).click();
+    await page.getByRole('button', { name: 'Approval Settings', exact: true }).last().click();
+    await page.locator('h1').getByText('Approval Settings').waitFor();
+    await settingsNav.click();
+    await page.getByRole('button', { name: 'Backup Settings' }).click();
+    await page.locator('#system-settings-content').getByRole('button', { name: 'Database backups' }).click();
+    await page.locator('h1').getByText('Database backups').waitFor();
+    for (const [index, code, direction] of [[1, 'ps-AF', 'rtl'], [2, 'fa-AF', 'rtl'], [0, 'en', 'ltr']]) {
+      await page.locator('.language-trigger').click();
+      await page.locator('.language-option').nth(index).click();
+      assert.equal(await page.locator('html').getAttribute('lang'), code);
+      assert.equal(await page.locator('html').getAttribute('dir'), direction);
+    }
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      const dimensions = await page.evaluate(() => ({ width: globalThis.document.documentElement.clientWidth, scroll: globalThis.document.documentElement.scrollWidth }));
+      assert(dimensions.scroll <= dimensions.width + 1, `Settings page horizontal overflow at ${viewport.width}`);
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const apiRestarted = new Promise((resolve) => api.once('exit', resolve));
+    api.kill();
+    await apiRestarted;
+    api = spawn(process.execPath, ['backend/src/server.js'], { cwd: root, env: qaEnv, stdio: 'ignore' });
+    let restarted = false;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      try { if ((await globalThis.fetch(`${apiBase}/health`)).ok) { restarted = true; break; } } catch { /* wait for restart */ }
+      if (api.exitCode !== null) throw new Error('Isolated API exited during restart verification');
+      await sleep(100);
+    }
+    assert(restarted, 'API did not restart');
+    await page.reload();
+    await ensureBrowserAdmin();
+    await settingsNav.click();
+    assert.equal(await page.getByLabel('Company name').inputValue(), 'Isolated Browser Company');
+    const auditClient = new Client({ connectionString: qaUrl.toString() });
+    await auditClient.connect();
+    assert((await auditClient.query('SELECT 1 FROM "AuditLog" WHERE action = $1 AND reference LIKE $2', ['UPDATE_SYSTEM_SETTINGS', '%companyName%'])).rowCount > 0);
+    const settingsQueryPlan = (await auditClient.query('EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT * FROM "SystemSettings" WHERE id = 1')).rows[0]['QUERY PLAN'][0].Plan;
+    const browserMemory = await page.evaluate(() => ({
+      usedHeapBytes: globalThis.performance.memory?.usedJSHeapSize ?? null,
+      totalHeapBytes: globalThis.performance.memory?.totalJSHeapSize ?? null,
+      apiResourceCount: globalThis.performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/api/v1/')).length,
+    }));
+    const settingsApiTimings = apiTimings.filter((entry) => entry.path.endsWith('/system-settings'));
+    console.log(`Performance sample: Settings initial load ${settingsInitialLoadMs} ms; initial Settings API requests ${settingsInitialApiTimings.map((entry) => `${entry.method} ${entry.path} ${entry.durationMs.toFixed(2)} ms`).join(', ') || 'none'}; System Settings API samples ${settingsApiTimings.map((entry) => `${entry.method} ${entry.durationMs.toFixed(2)} ms`).join(', ') || 'none'}; DB singleton query actual ${settingsQueryPlan['Actual Total Time']} ms (${settingsQueryPlan['Shared Hit Blocks']} shared hits, ${settingsQueryPlan['Shared Read Blocks']} reads); browser API resource entries ${browserMemory.apiResourceCount}; JS heap ${browserMemory.usedHeapBytes ?? 'unavailable'} / ${browserMemory.totalHeapBytes ?? 'unavailable'} bytes.`);
+    await auditClient.end();
+    await page.locator('aside nav button[title="Dashboard"]').click();
     if (process.env.QA_REVERSAL_FOCUS === '1') {
       await page.locator('aside nav button[title="Cash & Balances"]').click();
       await page
@@ -3374,14 +3532,12 @@ try {
         .filter({ hasText: uiPendingExpense.reference })
         .getByText('Submitted for approval; no money moved yet')
         .waitFor();
-      await page
-        .getByRole('button', { name: 'Approvals', exact: true })
-        .click();
-      const approvalsDialog = page.getByRole('dialog', { name: 'Approvals' });
-      await approvalsDialog
+      await page.locator('aside nav button[title="Approvals"]').click();
+      const approvalsWorkspace = page.locator('.approval-workspace');
+      await approvalsWorkspace
         .getByText(uiPendingReversal.reference, { exact: true })
         .waitFor();
-      await approvalsDialog.locator('button[aria-label="Cancel"]').click();
+      await approvalsWorkspace.locator('button[aria-label="Cancel"]').click();
       await page.locator('aside nav button[title="Approval Settings"]').click();
       const approvalPolicyType = page.getByLabel('Policy type', { exact: true });
       await approvalPolicyType.selectOption('REVERSAL_PURCHASE');
@@ -3405,7 +3561,8 @@ try {
         .getByText('Independent approval is required for every request.', { exact: false })
         .waitFor();
       await page.locator('aside nav button[title="Approvals"]').click();
-      const pendingReversalCard = approvalsDialog
+      await approvalsWorkspace.getByText(uiPendingReversal.reference, { exact: true }).waitFor();
+      const pendingReversalCard = approvalsWorkspace
         .locator('.panel')
         .filter({ hasText: uiPendingReversal.reference });
       await pendingReversalCard
@@ -3415,12 +3572,12 @@ try {
         .getByRole('button', { name: 'Withdraw request' })
         .click();
       await pendingReversalCard.waitFor({ state: 'detached' });
-      await approvalsDialog
+      await approvalsWorkspace
         .locator('label')
         .filter({ hasText: 'Status filter' })
         .locator('select')
         .selectOption('CANCELLED');
-      const cancelledReversalCard = approvalsDialog
+      const cancelledReversalCard = approvalsWorkspace
         .locator('.panel')
         .filter({ hasText: uiPendingReversal.reference });
       await cancelledReversalCard
@@ -3429,8 +3586,8 @@ try {
           hasText: `Original transaction: ${uiPendingExpense.reference}`,
         })
         .waitFor();
-      await approvalsDialog.locator('button[aria-label="Cancel"]').click();
-      await approvalsDialog.waitFor({ state: 'hidden' });
+      await approvalsWorkspace.locator('button[aria-label="Cancel"]').click();
+      await approvalsWorkspace.waitFor({ state: 'detached' });
       // Purchase cash must belong to the stock's organizational scope. This
       // isolated fixture verifies both a funded purchase and a cross-scope
       // cash rejection without touching the developer's active database.
@@ -3588,6 +3745,18 @@ try {
         key('UI branch'),
         key('UI branch edited'),
       );
+      const uiBranch = fixtures[0].record;
+      const branchDeleteDeniedUser = await request('POST', 'users', {
+        name: key('Branch delete denied'),
+        email: `branch-delete-denied-${tag}@qa.test`,
+        password: `${tag}DeleteDenied!1`,
+        role: 'SALES',
+      }, admin, 201);
+      const branchDeleteDeniedToken = await tokenFor(
+        branchDeleteDeniedUser.email,
+        `${tag}DeleteDenied!1`,
+      );
+      await request('DELETE', `branches/${uiBranch.id}`, null, branchDeleteDeniedToken, 403);
       const uiNet = await request(
         'POST',
         'networks',
@@ -3773,10 +3942,16 @@ try {
           continue;
         }
         await changed.locator('.action-delete').click();
+        const deletionResponse = page.waitForResponse((response) =>
+          response.request().method() === 'DELETE' &&
+          response.url().endsWith(`/api/v1/${f.module}/${f.record.id}`));
         await page
           .locator('dialog.confirmation-dialog')
           .getByRole('button', { name: 'Delete', exact: true })
           .click();
+        const deleted = await deletionResponse;
+        assert.equal(deleted.status(), 200, `DELETE ${f.module}/${f.record.id}`);
+        if (f.module === 'branches') assert.equal((await deleted.json()).archived, false);
         await page.locator('dialog.confirmation-dialog').waitFor({
           state: 'hidden',
         });
@@ -4110,7 +4285,7 @@ try {
         .fill(`${tag}NewFactorPass!123`);
       await factorPage.getByRole('button', { name: 'Sign in' }).click();
       await factorPage.locator('.hero').waitFor();
-      await factorPage.getByRole('button', { name: 'Account' }).click();
+      await factorPage.getByRole('button', { name: 'My profile' }).click();
       await factorPage
         .getByRole('button', { name: 'Two-factor security' })
         .click();
@@ -4141,14 +4316,6 @@ try {
         .fill(`${tag}NewFactorPass!123`);
       await factorPage.getByRole('button', { name: 'Sign in' }).click();
       const loginFactor = factorPage.locator('input[name="factor"]');
-      await loginFactor.waitFor();
-      await factorPage.getByRole('button', { name: 'Back to sign in' }).click();
-      await loginFactor.waitFor({ state: 'detached' });
-      await factorPage.locator('input[name="email"]').fill(factorUser.email);
-      await factorPage
-        .locator('input[name="password"]')
-        .fill(`${tag}NewFactorPass!123`);
-      await factorPage.getByRole('button', { name: 'Sign in' }).click();
       await loginFactor.waitFor();
       await loginFactor.fill('NOT-A-VALID-CODE');
       await factorPage.getByRole('button', { name: 'Verify' }).click();
@@ -4226,22 +4393,20 @@ try {
         .filter({ hasText: uiPendingExpense.reference })
         .getByText('Submitted for approval; no money moved yet')
         .waitFor();
-      await page
-        .getByRole('button', { name: 'Approvals', exact: true })
-        .click();
-      const approvalsDialog = page.getByRole('dialog', { name: 'Approvals' });
-      await approvalsDialog
+      await page.locator('aside nav button[title="Approvals"]').click();
+      const approvalsWorkspace = page.locator('.approval-workspace');
+      await approvalsWorkspace
         .getByText(uiPendingReversal.reference, { exact: true })
         .waitFor();
-      await approvalsDialog.locator('button[aria-label="Cancel"]').click();
+      await approvalsWorkspace.locator('button[aria-label="Cancel"]').click();
       await page.locator('aside nav button[title="Approval Settings"]').click();
       await page.getByLabel('Policy type', { exact: true }).selectOption('REVERSAL_EXPENSE');
       await page
         .getByText('Independent approval is required for every request.', { exact: false })
         .waitFor();
       await page.locator('aside nav button[title="Approvals"]').click();
-      await approvalsDialog.getByText(uiPendingReversal.reference, { exact: true }).waitFor();
-      const pendingReversalCard = approvalsDialog
+      await approvalsWorkspace.getByText(uiPendingReversal.reference, { exact: true }).waitFor();
+      const pendingReversalCard = approvalsWorkspace
         .locator('.panel')
         .filter({ hasText: uiPendingReversal.reference });
       await pendingReversalCard
@@ -4251,12 +4416,12 @@ try {
         .getByRole('button', { name: 'Withdraw request' })
         .click();
       await pendingReversalCard.waitFor({ state: 'detached' });
-      await approvalsDialog
+      await approvalsWorkspace
         .locator('label')
         .filter({ hasText: 'Status filter' })
         .locator('select')
         .selectOption('CANCELLED');
-      const cancelledReversalCard = approvalsDialog
+      const cancelledReversalCard = approvalsWorkspace
         .locator('.panel')
         .filter({ hasText: uiPendingReversal.reference });
       await cancelledReversalCard
@@ -4268,12 +4433,12 @@ try {
       await cancelledReversalCard
         .getByText(`Requester: ${login.user.name}`, { exact: false })
         .waitFor();
-      await approvalsDialog
+      await approvalsWorkspace
         .locator('label')
         .filter({ hasText: 'Status filter' })
         .locator('select')
         .selectOption('APPROVED');
-      const approvedReversalCard = approvalsDialog
+      const approvedReversalCard = approvalsWorkspace
         .locator('.panel')
         .filter({ hasText: uiApprovedReversal.reference });
       await approvedReversalCard
@@ -4286,8 +4451,8 @@ try {
       await approvedReversalCard
         .getByText(`Approver: ${approver.name}`, { exact: false })
         .waitFor();
-      await approvalsDialog.locator('button[aria-label="Cancel"]').click();
-      await approvalsDialog.waitFor({ state: 'hidden' });
+      await approvalsWorkspace.locator('button[aria-label="Cancel"]').click();
+      await approvalsWorkspace.waitFor({ state: 'detached' });
       assert.deepEqual(failures, []);
       console.log(
         `PASS: scoped API authorization, assignment checks, 9 CRUD UI modules (view/edit/delete), employee archive/restore, 3 languages, RTL/LTR, theme persistence, four viewport widths, PWA manifest/SW/offline. QA database: ${qaName}.`,

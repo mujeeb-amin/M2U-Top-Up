@@ -331,6 +331,7 @@ export type UserWhereInput = {
   branch?: Prisma.XOR<Prisma.BranchNullableScalarRelationFilter, Prisma.BranchWhereInput> | null
   employee?: Prisma.XOR<Prisma.EmployeeNullableScalarRelationFilter, Prisma.EmployeeWhereInput> | null
   agency?: Prisma.XOR<Prisma.AgencyNullableScalarRelationFilter, Prisma.AgencyWhereInput> | null
+  notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
   saleReversalRequests?: Prisma.SaleReversalVerificationListRelationFilter
   saleReversalVerifications?: Prisma.SaleReversalVerificationListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
@@ -360,6 +361,7 @@ export type UserOrderByWithRelationInput = {
   branch?: Prisma.BranchOrderByWithRelationInput
   employee?: Prisma.EmployeeOrderByWithRelationInput
   agency?: Prisma.AgencyOrderByWithRelationInput
+  notificationPreference?: Prisma.NotificationPreferenceOrderByWithRelationInput
   saleReversalRequests?: Prisma.SaleReversalVerificationOrderByRelationAggregateInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationOrderByRelationAggregateInput
   sessions?: Prisma.SessionOrderByRelationAggregateInput
@@ -392,6 +394,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   branch?: Prisma.XOR<Prisma.BranchNullableScalarRelationFilter, Prisma.BranchWhereInput> | null
   employee?: Prisma.XOR<Prisma.EmployeeNullableScalarRelationFilter, Prisma.EmployeeWhereInput> | null
   agency?: Prisma.XOR<Prisma.AgencyNullableScalarRelationFilter, Prisma.AgencyWhereInput> | null
+  notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
   saleReversalRequests?: Prisma.SaleReversalVerificationListRelationFilter
   saleReversalVerifications?: Prisma.SaleReversalVerificationListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
@@ -472,6 +475,7 @@ export type UserCreateInput = {
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -498,6 +502,7 @@ export type UserUncheckedCreateInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -524,6 +529,7 @@ export type UserUpdateInput = {
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -550,6 +556,7 @@ export type UserUncheckedUpdateInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -767,10 +774,6 @@ export type UserCreatetotpRecoveryHashesInput = {
   set: string[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type UserUpdatepermissionsInput = {
   set?: string[]
   push?: string | string[]
@@ -791,6 +794,20 @@ export type BigIntFieldUpdateOperationsInput = {
 export type UserUpdatetotpRecoveryHashesInput = {
   set?: string[]
   push?: string | string[]
+}
+
+export type UserCreateNestedOneWithoutNotificationPreferenceInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationPreferenceInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationPreferenceNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationPreferenceInput
+  upsert?: Prisma.UserUpsertWithoutNotificationPreferenceInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationPreferenceInput, Prisma.UserUpdateWithoutNotificationPreferenceInput>, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -939,6 +956,7 @@ export type UserCreateWithoutBranchInput = {
   updatedAt?: Date | string
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -964,6 +982,7 @@ export type UserUncheckedCreateWithoutBranchInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1021,6 +1040,126 @@ export type UserScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
 }
 
+export type UserCreateWithoutNotificationPreferenceInput = {
+  id?: string
+  name: string
+  email: string
+  phone?: string | null
+  registrationStatus?: string
+  passwordHash: string
+  role?: string
+  permissions?: Prisma.UserCreatepermissionsInput | string[]
+  permissionsConfigured?: boolean
+  active?: boolean
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  totpPendingAt?: Date | string | null
+  totpLastStep?: bigint | number
+  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
+  agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
+  saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
+  id?: string
+  name: string
+  email: string
+  phone?: string | null
+  registrationStatus?: string
+  passwordHash: string
+  role?: string
+  permissions?: Prisma.UserCreatepermissionsInput | string[]
+  permissionsConfigured?: boolean
+  active?: boolean
+  branchId?: string | null
+  agencyId?: string | null
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  totpPendingAt?: Date | string | null
+  totpLastStep?: bigint | number
+  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  employeeId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
+  saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutNotificationPreferenceInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+}
+
+export type UserUpsertWithoutNotificationPreferenceInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationPreferenceInput, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationPreferenceInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationPreferenceInput, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
+}
+
+export type UserUpdateWithoutNotificationPreferenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  permissions?: Prisma.UserUpdatepermissionsInput | string[]
+  permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
+  agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
+  saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  permissions?: Prisma.UserUpdatepermissionsInput | string[]
+  permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
+  saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   name: string
@@ -1042,6 +1181,7 @@ export type UserCreateWithoutSessionsInput = {
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
 }
@@ -1067,6 +1207,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
 }
@@ -1108,6 +1249,7 @@ export type UserUpdateWithoutSessionsInput = {
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
 }
@@ -1133,6 +1275,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
 }
@@ -1157,6 +1300,7 @@ export type UserCreateWithoutAgencyInput = {
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -1182,6 +1326,7 @@ export type UserUncheckedCreateWithoutAgencyInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1234,6 +1379,7 @@ export type UserCreateWithoutSaleReversalRequestsInput = {
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
 }
@@ -1259,6 +1405,7 @@ export type UserUncheckedCreateWithoutSaleReversalRequestsInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1289,6 +1436,7 @@ export type UserCreateWithoutSaleReversalVerificationsInput = {
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
 }
@@ -1314,6 +1462,7 @@ export type UserUncheckedCreateWithoutSaleReversalVerificationsInput = {
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1355,6 +1504,7 @@ export type UserUpdateWithoutSaleReversalRequestsInput = {
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
 }
@@ -1380,6 +1530,7 @@ export type UserUncheckedUpdateWithoutSaleReversalRequestsInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1416,6 +1567,7 @@ export type UserUpdateWithoutSaleReversalVerificationsInput = {
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
 }
@@ -1441,6 +1593,7 @@ export type UserUncheckedUpdateWithoutSaleReversalVerificationsInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1465,6 +1618,7 @@ export type UserCreateWithoutEmployeeInput = {
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
   agency?: Prisma.AgencyCreateNestedOneWithoutUsersInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -1490,6 +1644,7 @@ export type UserUncheckedCreateWithoutEmployeeInput = {
   totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutRequesterInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedCreateNestedManyWithoutVerifierInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1563,6 +1718,7 @@ export type UserUpdateWithoutBranchInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1588,6 +1744,7 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1657,6 +1814,7 @@ export type UserUpdateWithoutAgencyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1682,6 +1840,7 @@ export type UserUncheckedUpdateWithoutAgencyInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1751,6 +1910,7 @@ export type UserUpdateWithoutEmployeeInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   agency?: Prisma.AgencyUpdateOneWithoutUsersNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1776,6 +1936,7 @@ export type UserUncheckedUpdateWithoutEmployeeInput = {
   totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
   saleReversalRequests?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutRequesterNestedInput
   saleReversalVerifications?: Prisma.SaleReversalVerificationUncheckedUpdateManyWithoutVerifierNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1876,6 +2037,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   branch?: boolean | Prisma.User$branchArgs<ExtArgs>
   employee?: boolean | Prisma.User$employeeArgs<ExtArgs>
   agency?: boolean | Prisma.User$agencyArgs<ExtArgs>
+  notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   saleReversalRequests?: boolean | Prisma.User$saleReversalRequestsArgs<ExtArgs>
   saleReversalVerifications?: boolean | Prisma.User$saleReversalVerificationsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
@@ -1962,6 +2124,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   branch?: boolean | Prisma.User$branchArgs<ExtArgs>
   employee?: boolean | Prisma.User$employeeArgs<ExtArgs>
   agency?: boolean | Prisma.User$agencyArgs<ExtArgs>
+  notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   saleReversalRequests?: boolean | Prisma.User$saleReversalRequestsArgs<ExtArgs>
   saleReversalVerifications?: boolean | Prisma.User$saleReversalVerificationsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
@@ -1984,6 +2147,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     branch: Prisma.$BranchPayload<ExtArgs> | null
     employee: Prisma.$EmployeePayload<ExtArgs> | null
     agency: Prisma.$AgencyPayload<ExtArgs> | null
+    notificationPreference: Prisma.$NotificationPreferencePayload<ExtArgs> | null
     saleReversalRequests: Prisma.$SaleReversalVerificationPayload<ExtArgs>[]
     saleReversalVerifications: Prisma.$SaleReversalVerificationPayload<ExtArgs>[]
     sessions: Prisma.$SessionPayload<ExtArgs>[]
@@ -2406,6 +2570,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   branch<T extends Prisma.User$branchArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$branchArgs<ExtArgs>>): Prisma.Prisma__BranchClient<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   employee<T extends Prisma.User$employeeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$employeeArgs<ExtArgs>>): Prisma.Prisma__EmployeeClient<runtime.Types.Result.GetResult<Prisma.$EmployeePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   agency<T extends Prisma.User$agencyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agencyArgs<ExtArgs>>): Prisma.Prisma__AgencyClient<runtime.Types.Result.GetResult<Prisma.$AgencyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  notificationPreference<T extends Prisma.User$notificationPreferenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationPreferenceArgs<ExtArgs>>): Prisma.Prisma__NotificationPreferenceClient<runtime.Types.Result.GetResult<Prisma.$NotificationPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   saleReversalRequests<T extends Prisma.User$saleReversalRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$saleReversalRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReversalVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   saleReversalVerifications<T extends Prisma.User$saleReversalVerificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$saleReversalVerificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleReversalVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2913,6 +3078,25 @@ export type User$agencyArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   include?: Prisma.AgencyInclude<ExtArgs> | null
   where?: Prisma.AgencyWhereInput
+}
+
+/**
+ * User.notificationPreference
+ */
+export type User$notificationPreferenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the NotificationPreference
+   */
+  select?: Prisma.NotificationPreferenceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the NotificationPreference
+   */
+  omit?: Prisma.NotificationPreferenceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationPreferenceInclude<ExtArgs> | null
+  where?: Prisma.NotificationPreferenceWhereInput
 }
 
 /**

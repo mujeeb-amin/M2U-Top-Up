@@ -19,7 +19,7 @@ async function request(path, body, token, expected = 200) {
   try { result = JSON.parse(responseText); }
   catch { throw Error(`${path}: HTTP ${response.status}, non-JSON response ${responseText.slice(0, 160)}`); }
   assert.equal(response.status, expected, `${path}: ${JSON.stringify(result)}`);
-  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.match(response.headers.get('cache-control') ?? '', /(?:^|,)\s*no-store(?:\s*,|$)/);
   return result;
 }
 

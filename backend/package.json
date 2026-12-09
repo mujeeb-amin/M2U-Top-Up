@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "build": "node --check src/server.js && node --check src/index.js && node --check src/create-app.js && node --check src/business.js",
+    "build": "node --check src/server.js && node --check src/index.js && node --check src/create-app.js && node --check src/business.js && node --check src/system-settings.js && node --check src/notifications.js",
     "postinstall": "prisma generate --config prisma7.config.ts",
     "smoke": "node scripts/smoke.js",
     "smoke:prisma": "node scripts/prisma-client-smoke.js",
@@ -24,7 +24,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "prisma": "7.10.1"

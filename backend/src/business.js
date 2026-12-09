@@ -9,9 +9,15 @@ import {
   createHash,
 } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { Client as PgClient } from 'pg';
 import { access, mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { Router } from 'express';
+import { json, Router } from 'express';
+import packageJson from '../../package.json' with { type: 'json' };
+import {
+  readSettings, updateSettings, publicBranding, readDisplayPreferences,
+  readSecuritySettings, registrationStatus, isDemoMode, needsSettingsReauthentication,
+} from './system-settings.js';
 import {
   canAccess,
   hasModulePermission,
@@ -31,6 +37,7 @@ import { registerAllocationRoutes } from './allocations.js';
 import { approveAllocation } from './allocations.js';
 import { registerFxRoutes } from './fx.js';
 import { approveFx } from './fx.js';
+import { registerNotificationRoutes } from './notifications.js';
 import { registerPeriodRoutes } from './periods.js';
 import {
   consumeFactor,
@@ -144,6 +151,20 @@ async function pgDumpCommand() {
   }
   return 'pg_dump';
 }
+async function pgRestoreCommand() {
+  if (process.env.PG_RESTORE_PATH) return process.env.PG_RESTORE_PATH;
+  if (process.platform === 'win32') {
+    const root = join(process.env.ProgramFiles || 'C:\\Program Files', 'PostgreSQL');
+    const versions = await readdir(root, { withFileTypes: true }).catch(() => []);
+    versions.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+    for (const version of versions) {
+      if (!version.isDirectory()) continue;
+      const candidate = join(root, version.name, 'bin', 'pg_restore.exe');
+      try { await access(candidate); return candidate; } catch { /* try the next installed client */ }
+    }
+  }
+  return 'pg_restore';
+}
 async function runPgDump(outputPath) {
   const command = await pgDumpCommand();
   return new Promise((resolveDump, rejectDump) => {
@@ -196,7 +217,7 @@ async function createDatabaseBackup() {
   const directory = backupFolder();
   const destination = join(directory, `${id}.dump`);
   const temporary = join(directory, `.${id}.tmp`);
-  await mkdir(directory, { recursive: true });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
   try {
     await runPgDump(temporary);
     await rename(temporary, destination);
@@ -207,6 +228,56 @@ async function createDatabaseBackup() {
     console.error('Database backup failed:', error.message);
     fail('Unable to create database backup. Confirm pg_dump is installed and the database is reachable.', 500);
   }
+}
+function maintenanceConnection(database = 'postgres') {
+  const source = new URL(process.env.DATABASE_URL);
+  source.pathname = `/${database}`;
+  return source;
+}
+async function restoreIntoNewDatabase(id, targetDatabase) {
+  const sourceUrl = new URL(process.env.DATABASE_URL);
+  const activeDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\//, ''));
+  if (targetDatabase === activeDatabase || ['postgres', 'template0', 'template1'].includes(targetDatabase))
+    fail('Restore target must be a new isolated database', 400);
+  const archive = join(backupFolder(), `${id}.dump`);
+  let info;
+  try { info = await stat(archive); } catch (error) { if (error.code === 'ENOENT') fail('Backup not found', 404); throw error; }
+  if (!info.isFile()) fail('Backup not found', 404);
+  const maintenance = new PgClient({ connectionString: maintenanceConnection().href });
+  let created = false;
+  let maintenanceConnected = false;
+  try {
+    await maintenance.connect();
+    maintenanceConnected = true;
+    await maintenance.query(`CREATE DATABASE "${targetDatabase}"`);
+    created = true;
+  } catch (error) {
+    console.error('Unable to create isolated restore database:', error.message);
+    fail('Unable to create an isolated restore database.', 500);
+  } finally { if (maintenanceConnected) await maintenance.end(); }
+  const env = { ...backupEnvironment(), PGDATABASE: targetDatabase };
+  const command = await pgRestoreCommand();
+  try {
+    await new Promise((resolveRestore, rejectRestore) => {
+      let stderr = '';
+      const child = spawn(command, ['--no-owner', '--no-acl', '--exit-on-error', '--dbname', targetDatabase, archive], {
+        env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      child.stderr.setEncoding('utf8');
+      child.stderr.on('data', (chunk) => { if (stderr.length < 12000) stderr += chunk; });
+      child.once('error', rejectRestore);
+      child.once('close', (code) => code === 0 ? resolveRestore() : rejectRestore(new Error(stderr.trim() || `pg_restore exited with code ${code}`)));
+    });
+  } catch (error) {
+    if (created) {
+      const cleanup = new PgClient({ connectionString: maintenanceConnection().href });
+      await cleanup.connect();
+      try { await cleanup.query(`DROP DATABASE "${targetDatabase}" WITH (FORCE)`); } finally { await cleanup.end(); }
+    }
+    console.error('Database restore failed:', error.message);
+    fail('Unable to restore this backup into an isolated database.', 500);
+  }
+  return { database: targetDatabase, restoredAt: new Date().toISOString() };
 }
 const assertStockScope = (stock, u) => {
   if (
@@ -417,10 +488,26 @@ async function userAssignment(t, role, input, current = {}) {
   return { branchId, agencyId };
 }
 
-function passwordInput(value) {
-  if (typeof value !== 'string' || value.length < 12 || value.length > 256)
-    fail('Use a password between 12 and 256 characters');
+function passwordInput(value, minimum) {
+  if (typeof value !== 'string' || value.length < minimum || value.length > 256)
+    fail(`Use a password between ${minimum} and 256 characters`);
   return value;
+}
+
+async function reauthenticateSettings(t, actor, credentials, requireFactor) {
+  if (typeof credentials?.password !== 'string' || credentials.password.length > 256 ||
+      !verify(credentials.password, actor.passwordHash))
+    fail('Reauthentication failed', 403);
+  if (requireFactor && !actor.totpSecret) fail('Enroll in two-factor authentication first', 403);
+  if (actor.totpSecret) {
+    try {
+      if (await consumeFactor(t, actor, credentials.factor) === 'recovery')
+        await audit(t, actor, 'RECOVERY_CODE_USED', actor.id);
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      fail('Reauthentication failed', 403);
+    }
+  }
 }
 function redact(path, row, user) {
   if (path === 'sales' && row.status === 'DRAFT')
@@ -461,44 +548,58 @@ async function consumeRateLimit(key, maximum, windowMs) {
   if (!rows[0]?.allowed)
     fail('Too many attempts. Try again later.', 429);
 }
-const registrationRequiresApproval = () =>
-  String(process.env.REGISTRATION_REQUIRE_ADMIN_APPROVAL ?? 'true').trim().toLowerCase() !== 'false';
 export function businessRouter() {
   const r = Router();
+  r.get('/branding', async (_req, res) => {
+    res.json(publicBranding(await readSettings(db)));
+  });
+  r.get('/display-preferences', async (_req, res) => {
+    res.json(await readDisplayPreferences(db));
+  });
+  r.get('/registration-status', async (_req, res) => {
+    const policy = await readSecuritySettings(db);
+    const { enabled, requireApproval } = registrationStatus(policy);
+    res.json({ enabled, requireApproval, passwordMinLength: policy.passwordMinLength });
+  });
   r.post('/register', async (req, res) => {
-    if (String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true' || String(process.env.PUBLIC_REGISTRATION_ENABLED ?? 'true').trim().toLowerCase() !== 'true')
-      fail('Public registration is disabled', 403);
+    if (!registrationStatus(await readSecuritySettings(db)).enabled) fail('Public registration is disabled', 403);
     const ip = req.ip || 'unknown';
     await consumeRateLimit(`registration:${ip}`, 5, 60 * 60_000);
     const name = str(req.body?.name, 160);
     const email = str(req.body?.email, 254).toLowerCase();
     const phone = str(req.body?.phone, 32);
-    const password = passwordInput(req.body?.password);
-    if (password !== req.body?.confirmPassword) fail('Passwords do not match');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Invalid email address');
     if (!/^\+?[0-9][0-9\s().-]{5,30}$/.test(phone)) fail('Invalid phone number');
-    const requiresApproval = registrationRequiresApproval();
-    try {
-      await db.user.create({ data: { name, email, phone, passwordHash: passwordHash(password), role: 'SALES', permissions: [], permissionsConfigured: true, active: !requiresApproval, registrationStatus: requiresApproval ? 'PENDING' : 'APPROVED' } });
-    } catch (error) {
-      // Same response for duplicate and new addresses prevents account enumeration.
-      if (error.code !== 'P2002') throw error;
-    }
+    const requiresApproval = await tx(async (t) => {
+      const policy = await readSecuritySettings(t);
+      const status = registrationStatus(policy);
+      if (!status.enabled) fail('Public registration is disabled', 403);
+      const password = passwordInput(req.body?.password, policy.passwordMinLength);
+      if (password !== req.body?.confirmPassword) fail('Passwords do not match');
+      // The same response is returned for a new or existing email.
+      await t.user.createMany({ skipDuplicates: true, data: {
+        name, email, phone, passwordHash: passwordHash(password), role: 'SALES',
+        permissions: [], permissionsConfigured: true, active: !status.requireApproval,
+        registrationStatus: status.requireApproval ? 'PENDING' : 'APPROVED',
+      } });
+      return status.requireApproval;
+    });
     res.status(202).json({ code: requiresApproval ? 'REGISTRATION_PENDING' : 'REGISTRATION_APPROVED' });
   });
   r.post('/login', async (req, res) => {
     const email = str(req.body.email).toLowerCase(),
       password = req.body?.password;
-    const demoMode = String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true';
+    const demoMode = isDemoMode();
     const demoAllowedEmail = process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase();
     if (demoMode && (!demoAllowedEmail || email !== demoAllowedEmail))
       fail('Invalid credentials', 401);
     if (typeof password !== 'string' || password.length > 256)
       fail('Invalid credentials', 401);
     const now = Date.now();
+    const policy = await readSecuritySettings(db);
     for (const [key, max] of [
       [`ip:${req.ip}`, 100],
-      [`user:${req.ip}:${email}`, 10],
+      [`user:${req.ip}:${email}`, policy.loginAttemptLimit],
     ]) {
       await consumeRateLimit(`login:${key}`, max, 60_000);
     }
@@ -520,9 +621,10 @@ export function businessRouter() {
       return res.status(202).json({ twoFactorRequired: true, challenge });
     }
     const token = randomBytes(32).toString('hex');
-    await tx(async (t) => {
+    const signedIn = await tx(async (t) => {
       const current = await t.user.findUnique({ where: { id: u.id } });
-      if (!current?.active) fail('Invalid credentials', 401);
+      if (!current?.active || current.registrationStatus !== 'APPROVED' || current.passwordHash !== u.passwordHash)
+        fail('Invalid credentials', 401);
       if (current.totpSecret) {
         try {
           const factor = await consumeFactor(t, current, req.body?.factor);
@@ -533,15 +635,18 @@ export function businessRouter() {
           fail('Invalid credentials', 401);
         }
       }
+      const { sessionTimeoutMinutes } = await readSecuritySettings(t);
       await t.session.create({
         data: {
           tokenHash: hash(token),
           userId: current.id,
-          expiresAt: new Date(now + 8 * 3600000),
+          createdAt: new Date(now),
+          expiresAt: new Date(now + sessionTimeoutMinutes * 60_000),
         },
       });
+      return current;
     });
-    res.json({ token, user: safeUser(u) });
+    res.json({ token, user: safeUser(signedIn) });
   });
   r.post('/login/verify-2fa', async (req, res) => {
     const challenge = req.body?.challenge;
@@ -576,17 +681,20 @@ export function businessRouter() {
           where: { id: pending.userId },
           include: assignmentRelations,
         });
-        if (!current?.active || !current.totpSecret)
+        if (!current?.active || current.registrationStatus !== 'APPROVED' || !current.totpSecret ||
+            (isDemoMode() && current.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase()))
           fail('Invalid credentials', 401);
         assertAssignment(current);
         const factor = await consumeFactor(t, current, req.body?.factor);
         if (factor === 'recovery')
           await audit(t, current, 'RECOVERY_CODE_USED', current.id);
+        const { sessionTimeoutMinutes } = await readSecuritySettings(t);
         await t.session.create({
           data: {
             tokenHash: hash(token),
             userId: current.id,
-            expiresAt: new Date(now + 8 * 3600000),
+            createdAt: new Date(now),
+            expiresAt: new Date(now + sessionTimeoutMinutes * 60_000),
           },
         });
         return current;
@@ -626,6 +734,9 @@ export function businessRouter() {
     next();
   });
   r.use(async (req, _res, next) => {
+    if (isDemoMode() && req.method !== 'GET' && req.method !== 'HEAD' &&
+        /^\/(?:me\/(?:profile|password|2fa)|users)(?:\/|$)/i.test(req.path))
+      fail('Account security changes are unavailable in demo mode', 403);
     if (
       req.method === 'POST' &&
       (req.path.startsWith('/me/2fa/') || req.path === '/me/password')
@@ -743,6 +854,8 @@ export function businessRouter() {
   r.post('/me/2fa/disable', async (req, res) => {
     await tx(async (t) => {
       const user = await byId(t, 'user', req.user.id);
+      if (user.role === 'ADMIN' && (await readSecuritySettings(t)).requireAdminFactor)
+        fail('Administrator two-factor authentication is required for protected changes', 403);
       if (
         !user.totpSecret ||
         typeof req.body?.password !== 'string' ||
@@ -773,7 +886,6 @@ export function businessRouter() {
   });
   r.post('/me/password', async (req, res) => {
     const oldPassword = req.body?.currentPassword;
-    const newHash = passwordHash(passwordInput(req.body?.password));
     if (typeof oldPassword !== 'string' || oldPassword.length > 256)
       fail('Invalid credentials', 401);
     await tx(async (t) => {
@@ -781,6 +893,8 @@ export function businessRouter() {
       if (!verify(oldPassword, user.passwordHash))
         fail('Invalid credentials', 401);
       if (user.totpSecret) await consumeFactor(t, user, req.body?.factor);
+      const { passwordMinLength } = await readSecuritySettings(t);
+      const newHash = passwordHash(passwordInput(req.body?.password, passwordMinLength));
       await t.user.update({
         where: { id: user.id },
         data: { passwordHash: newHash },
@@ -796,6 +910,7 @@ export function businessRouter() {
     if (!canAccess(req.user, req.method, req.path)) fail('Forbidden', 403);
     next();
   });
+  registerNotificationRoutes(r, db, audit);
   r.get('/backups', async (req, res) => {
     if (process.env.VERCEL || String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true') fail('Database backups are unavailable in hosted demo mode', 404);
     if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
@@ -831,7 +946,28 @@ export function businessRouter() {
     await tx((t) => audit(t, req.user, 'DOWNLOAD_DATABASE_BACKUP', req.params.id))
       .catch((error) => console.error('Unable to record database backup download audit:', error.message));
     const stamp = info.mtime.toISOString().replace(/[:.]/g, '-');
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     res.download(filePath, `m2u-topup-backup-${stamp}.dump`);
+  });
+  r.post('/backups/:id/restore', async (req, res) => {
+    if (process.env.VERCEL || isDemoMode()) fail('Database backups are unavailable in hosted demo mode', 404);
+    if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
+    if (!backupIdPattern.test(req.params.id)) fail('Backup not found', 404);
+    if (req.body?.confirmation !== 'RESTORE TO NEW DATABASE') fail('Restore confirmation is required', 400);
+    if (databaseBackupInProgress) fail('A database operation is already running', 409);
+    const id = `m2u_restore_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
+    databaseBackupInProgress = true;
+    try {
+      await tx(async (t) => {
+        const actor = await t.user.findUnique({ where: { id: req.user.id } });
+        if (!actor?.active || actor.role !== 'ADMIN') fail('Forbidden', 403);
+        const policy = await readSecuritySettings(t);
+        await reauthenticateSettings(t, actor, req.body, policy.requireAdminFactor);
+      });
+      const result = await restoreIntoNewDatabase(req.params.id, id);
+      await tx((t) => audit(t, req.user, 'RESTORE_DATABASE_BACKUP_TO_NEW_DATABASE', `${req.params.id}:${id}`));
+      res.status(201).json(result);
+    } finally { databaseBackupInProgress = false; }
   });
   r.get('/admin/legacy-assignments', async (req, res) => {
     if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
@@ -2638,9 +2774,10 @@ export function businessRouter() {
   r.post('/users', async (req, res) => {
     const b = req.body,
       role = str(b.role);
-    const password = passwordInput(b.password);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) fail('Invalid email');
     const v = await tx(async (t) => {
+      const { passwordMinLength } = await readSecuritySettings(t);
+      const password = passwordInput(b.password, passwordMinLength);
       const u = await t.user.create({
         data: {
           name: str(b.name),
@@ -2686,11 +2823,12 @@ export function businessRouter() {
   });
   r.put('/users/:id', async (req, res) => {
     const b = req.body;
-    const password = b.password ? passwordInput(b.password) : null;
     if (b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email))
       fail('Invalid email');
     const row = await tx(async (t) => {
       const existing = await byId(t, 'user', req.params.id);
+      if (existing.registrationStatus === 'PENDING') fail('Decide this registration in Approvals first', 409);
+      const password = b.password ? passwordInput(b.password, (await readSecuritySettings(t)).passwordMinLength) : null;
       const role = b.role ?? existing.role;
       const assignment = await userAssignment(t, role, b, existing);
       const employeeId =
@@ -3018,6 +3156,69 @@ export function businessRouter() {
       return policy;
     });
     res.json(row);
+  });
+  r.get('/system-settings', async (req, res) => {
+    if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
+    const readOnly = String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true';
+    res.json({ ...await readSettings(db), readOnly });
+  });
+  r.get('/system-information', async (req, res) => {
+    if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
+    const settings = await db.systemSettings.findUnique({ where: { id: 1 }, select: { updatedAt: true } });
+    let databaseConnected = false;
+    try { await db.$queryRaw`SELECT 1`; databaseConnected = true; } catch { /* report health without leaking the driver error */ }
+    const hostedDemo = Boolean(process.env.VERCEL) || isDemoMode();
+    const environment = hostedDemo ? 'hosted-demo'
+      : process.env.NODE_ENV === 'production' ? 'production'
+        : process.env.NODE_ENV === 'test' ? 'test' : 'development';
+    res.json({
+      version: packageJson.version, environment, backend: 'healthy', database: databaseConnected ? 'connected' : 'unavailable',
+      lastSettingsUpdate: settings?.updatedAt?.toISOString() ?? null,
+      capabilities: { databaseBackups: !hostedDemo, isolatedRestore: !hostedDemo, automaticScheduling: false, themes: true, rtlLanguages: true },
+    });
+  });
+  r.patch('/system-settings', (req, _res, next) => {
+    if (req.user.role !== 'ADMIN' || String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true')
+      fail('Forbidden', 403);
+    next();
+  }, json({ limit: '2800kb', inflate: false }), async (req, res) => {
+    if (needsSettingsReauthentication(req.body))
+      await consumeRateLimit(`settings-reauth:${req.user.id}`, 10, 300_000);
+    res.json(await updateSettings(tx, audit, req.user, req.body,
+      (t, actor, required) => reauthenticateSettings(t, actor, req.body, required)));
+  });
+  r.get('/registration-requests', async (req, res) => {
+    if (req.user.role !== 'ADMIN') fail('Forbidden', 403);
+    const rows = await db.user.findMany({
+      where: { registrationStatus: 'PENDING' },
+      select: { id: true, name: true, email: true, phone: true, createdAt: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    res.json({ rows, total: await db.user.count({ where: { registrationStatus: 'PENDING' } }), readOnly: isDemoMode() });
+  });
+  r.post('/registration-requests/:id/:decision', async (req, res) => {
+    if (req.user.role !== 'ADMIN' || isDemoMode()) fail('Forbidden', 403);
+    const decision = req.params.decision;
+    if (!['approve', 'reject'].includes(decision)) fail('Unsupported decision', 404);
+    await consumeRateLimit(`settings-reauth:${req.user.id}`, 10, 300_000);
+    const result = await tx(async (t) => {
+      const actor = await t.user.findUnique({ where: { id: req.user.id } });
+      if (!actor?.active || actor.role !== 'ADMIN') fail('Forbidden', 403);
+      await reauthenticateSettings(t, actor, req.body, (await readSecuritySettings(t)).requireAdminFactor);
+      const applicant = await t.user.findUnique({ where: { id: req.params.id } });
+      if (!applicant || applicant.registrationStatus !== 'PENDING') fail('Registration request already decided', 409);
+      const approved = decision === 'approve';
+      if (approved && (applicant.role !== 'SALES' || applicant.permissions.length || !applicant.permissionsConfigured ||
+          applicant.branchId || applicant.agencyId || applicant.employeeId || applicant.active))
+        fail('Registration no longer matches the restricted account policy', 409);
+      const saved = await t.user.update({
+        where: { id: applicant.id },
+        data: { registrationStatus: approved ? 'APPROVED' : 'REJECTED', active: approved },
+      });
+      await audit(t, actor, approved ? 'APPROVE_REGISTRATION' : 'REJECT_REGISTRATION', applicant.id);
+      return { id: saved.id, registrationStatus: saved.registrationStatus, active: saved.active };
+    });
+    res.json(result);
   });
   r.get('/approvals', async (req, res) => {
     if (!canReadModule(req.user, ['ADMIN', 'MANAGER', 'ACCOUNTANT', 'AUDITOR'], 'approvals'))

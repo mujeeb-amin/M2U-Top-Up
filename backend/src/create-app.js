@@ -19,7 +19,12 @@ export function createApp(businessRouter) {
   if (process.env.VERCEL) app.set('trust proxy', 1);
   app.disable("x-powered-by");
   app.use((req,res,next)=>{res.set({"X-Content-Type-Options":"nosniff","Cache-Control":"no-store, private","CDN-Cache-Control":"no-store","Vercel-CDN-Cache-Control":"no-store","Referrer-Policy":"no-referrer","Permissions-Policy":"camera=(), microphone=(), geolocation=()"});if(production)res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');next();});
-  app.use(express.json({limit:"64kb"}));
+  const standardJson = express.json({ limit: '64kb' });
+  app.use((req, res, next) => {
+    // The logo upload has a separate parser after authorization.
+    if (req.method === 'PATCH' && /^\/api\/v1\/system-settings\/?$/i.test(req.path)) return next();
+    return standardJson(req, res, next);
+  });
 
   app.get('/api/v1/health', (_request, response) => {
     response.json({ status: 'ok', service: 'm2u-topup-api' });

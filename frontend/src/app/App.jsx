@@ -14,12 +14,15 @@ import {
 import { LanguageMenu } from './LanguageMenu.jsx';
 import StockAdjustments from './StockAdjustments.jsx';
 import LegacyLedgerReconciliation from './LegacyLedgerReconciliation.jsx';
+import SystemSettings, { ReauthenticationFields } from './SystemSettings.jsx';
+import NotificationCenter from './NotificationCenter.jsx';
 import { useLanguage } from '../i18n/LanguageProvider.jsx';
+import { decimalFromMinorUnits } from '../i18n/display-format.js';
 import { repairMojibake } from '../i18n/messages.js';
 import { downloadXlsx } from '../services/xlsx-export.js';
 const base =
   import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
-const publicRegistrationEnabled =
+const registrationAllowedByBuild =
   import.meta.env.VITE_DEMO_MODE !== 'true' && import.meta.env.VITE_PUBLIC_REGISTRATION_ENABLED !== 'false';
 const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const pages = {
@@ -599,6 +602,68 @@ Object.assign(translations, {
   administrationGroup: ['ADMINISTRATION', 'Ø§Ø¯Ø§Ø±Ù‡', 'Ù…Ø¯ÛŒØ±ÛŒØª'],
   cashBalances: ['Cash & Balances', 'Ù†ØºØ¯Û Ø§Ùˆ Ø¨ÛŒÙ„Ø§Ù†Ø³ÙˆÙ†Ù‡', 'Ù†Ù‚Ø¯ Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒâ€ŒÙ‡Ø§'],
   approvals: ['Approvals', 'ØªØ§ÛŒÛŒØ¯ÙˆÙ†Ù‡', 'ØªØ£ÛŒÛŒØ¯Ù‡Ø§'],
+  pendingAccountRegistrations: ['Pending account registrations', 'د حسابونو د ثبت غوښتنې', 'درخواست‌های ثبت حساب'],
+  systemSettings: ['System Settings', 'د سیسټم امستنې', 'تنظیمات سیستم'],
+  settingsCategories: ['Settings categories', 'د امستنو برخې', 'دسته‌بندی تنظیمات'],
+  generalSettings: ['General Settings', 'عمومي امستنې', 'تنظیمات عمومی'],
+  localization: ['Localization', 'ځایي‌کول', 'بومی‌سازی'], currencySettings: ['Currency Settings', 'د پیسو امستنې', 'تنظیمات ارز'],
+  securitySettings: ['Security Settings', 'امنیتي امستنې', 'تنظیمات امنیتی'], registrationSettings: ['Registration Settings', 'د ثبت امستنې', 'تنظیمات ثبت‌نام'],
+  approvalSettings: ['Approval Settings', 'د تایید امستنې', 'تنظیمات تأیید'], notificationSettings: ['Notification Settings', 'د خبرتیا امستنې', 'تنظیمات اعلان‌ها'],
+  notifications: ['Notifications', 'خبرتیاوې', 'اعلان‌ها'], notificationPreferences: ['In-app notification preferences', 'د اپ خبرتیاوو غوره‌توبونه', 'ترجیحات اعلان‌های درون‌برنامه‌ای'], notificationInApp: ['In-app notifications', 'د اپ دننه خبرتیاوې', 'اعلان‌های درون‌برنامه‌ای'],
+  notificationLowStockLabel: ['Low stock alerts', 'د کم سټاک خبرتیاوې', 'اعلان‌های کمبود موجودی'], notificationPendingApprovalLabel: ['Pending approval alerts', 'د پاتې تایید خبرتیاوې', 'اعلان‌های تأیید در انتظار'], notificationFailedTransactionLabel: ['Failed transaction alerts', 'د ناکامو معاملو خبرتیاوې', 'اعلان‌های تراکنش ناموفق'], notificationReceivableLabel: ['Receivable reminders', 'د ترلاسه کېدونکو پیسو یادونې', 'یادآوری مطالبات'], notificationPayableLabel: ['Payable reminders', 'د ورکړې وړ پیسو یادونې', 'یادآوری بدهی‌ها'], notificationPaymentLabel: ['Payment reminders', 'د تادیې یادونې', 'یادآوری پرداخت'], notificationPaymentUnsupported: ['Unavailable until invoices support due dates.', 'تر هغو نشته چې انوایسونه د ورکړې نېټه ولري.', 'تا زمان پشتیبانی فاکتورها از سررسید در دسترس نیست.'],
+  notificationEmpty: ['No matching system events.', 'د اړوند سیسټم پېښې نشته.', 'رویداد سیستمی مرتبطی نیست.'], notificationLoadError: ['Could not load notifications.', 'خبرتیاوې پورته نه شوې.', 'بارگیری اعلان‌ها ممکن نشد.'], notificationSaveError: ['Could not save notification preferences.', 'د خبرتیاوو غوره‌توبونه خوندي نه شول.', 'ذخیره ترجیحات اعلان ممکن نشد.'], notificationLowStock: ['Low stock', 'سټاک کم دی', 'موجودی کم است'], notificationPendingApproval: ['Approval needs review', 'تایید کتنې ته اړتیا لري', 'درخواست نیاز به بررسی دارد'], notificationFailedTransaction: ['Failed transaction', 'معامله ناکامه شوه', 'تراکنش ناموفق'], notificationReceivable: ['Customer payment reminder', 'د پېرودونکي د تادیې یادونه', 'یادآوری پرداخت مشتری'], notificationPayable: ['Supplier payment reminder', 'د عرضه کوونکي د تادیې یادونه', 'یادآوری پرداخت تأمین‌کننده'],
+  backupSettings: ['Backup Settings', 'د شاتړ امستنې', 'تنظیمات پشتیبان‌گیری'], appearance: ['Appearance', 'بڼه', 'ظاهر'], systemInformation: ['System Information', 'د سیسټم معلومات', 'اطلاعات سیستم'],
+  unavailable: ['Unavailable', 'شتون نه لري', 'در دسترس نیست'], settingsUnavailableNote: ['This section is not implemented yet.', 'دا برخه لا نه ده جوړه شوې.', 'این بخش هنوز پیاده‌سازی نشده است.'],
+  companyName: ['Company name', 'د شرکت نوم', 'نام شرکت'], companyEmail: ['Company email', 'د شرکت برېښنالیک', 'ایمیل شرکت'], companyPhone: ['Company phone', 'د شرکت ټیلیفون', 'تلفن شرکت'],
+  companyAddress: ['Address', 'پته', 'نشانی'], website: ['Website', 'وېب‌پاڼه', 'وب‌سایت'], companyLogo: ['Company logo', 'د شرکت لوګو', 'لوگوی شرکت'],
+  systemName: ['System name', 'د سیسټم نوم', 'نام سیستم'],
+  saveSettings: ['Save Changes', 'بدلونونه خوندي کړئ', 'ذخیره تغییرات'],
+  resetSettings: ['Reset', 'بېرته راګرځول', 'بازنشانی'],
+  unsavedSettingsWarning: ['You have unsaved changes. Leave this settings section?', 'تاسو نه خوندي شوي بدلونونه لرئ. له دې برخې ووځئ؟', 'تغییرات ذخیره‌نشده دارید. از این بخش خارج می‌شوید؟'],
+  removeLogo: ['Remove logo', 'لوګو لرې کړئ', 'حذف لوگو'],
+  logoHelp: ['PNG, JPEG or WebP, up to 2 MB.', 'PNG، JPEG یا WebP، تر ۲ مېګابایټو پورې.', 'PNG، JPEG یا WebP، تا ۲ مگابایت.'],
+  invalidSettingValue: ['Check this setting and try again.', 'دا امستنه وګورئ او بیا هڅه وکړئ.', 'این تنظیم را بررسی کنید و دوباره تلاش کنید.'],
+  settingsLoadError: ['Could not load settings.', 'امستنې پورته نه شوې.', 'بارگیری تنظیمات ممکن نشد.'],
+  settingsSaveError: ['Could not save changes. Please try again.', 'بدلونونه خوندي نه شول. بیا هڅه وکړئ.', 'ذخیره تغییرات ممکن نشد. دوباره تلاش کنید.'],
+  demoSettingsReadOnly: ['Company settings are read-only in demo mode.', 'د شرکت امستنې په ازمایښتي حالت کې یوازې لوستل کېږي.', 'تنظیمات شرکت در حالت نمایشی فقط خواندنی است.'],
+  defaultLanguageSetting: ['Default language', 'تلواله ژبه', 'زبان پیش‌فرض'],
+  timeZoneSetting: ['Time zone', 'وخت‌سیمه', 'منطقه زمانی'],
+  dateFormatSetting: ['Date format', 'د نېټې بڼه', 'قالب تاریخ'],
+  timeFormatSetting: ['Time format', 'د وخت بڼه', 'قالب ساعت'],
+  numberFormatSetting: ['Number format', 'د شمېرو بڼه', 'قالب اعداد'],
+  displayCurrencySetting: ['Preferred display currency', 'د ښودلو غوره اسعار', 'ارز ترجیحی نمایش'],
+  currencyDisplaySetting: ['Currency label', 'د اسعارو نښه', 'برچسب ارز'],
+  decimalFormatSetting: ['Decimal format', 'اعشاري بڼه', 'قالب اعشار'],
+  thousandsSeparatorSetting: ['Thousands separator', 'د زرګونو بېلوونکی', 'جداکننده هزارگان'],
+  formatLanguageDefault: ['Follow display language', 'د ښودلو ژبه تعقیب کړئ', 'مطابق زبان نمایش'],
+  formatLatin: ['Latin digits (1,234.50)', 'لاتیني شمېرې (1,234.50)', 'ارقام لاتین (1,234.50)'],
+  format12Hours: ['12-hour', '۱۲ ساعته', '۱۲ ساعته'],
+  format24Hours: ['24-hour', '۲۴ ساعته', '۲۴ ساعته'],
+  formatCurrencyCode: ['Currency code', 'د اسعارو کوډ', 'کد ارز'],
+  formatCurrencySymbol: ['Currency symbol', 'د اسعارو سمبول', 'نماد ارز'],
+  formatFixedDecimals: ['Always show two decimal places', 'تل دوه اعشاري ځایونه وښایئ', 'همیشه دو رقم اعشار نمایش داده شود'],
+  formatTrimDecimals: ['Hide trailing zeros', 'وروستي صفرونه پټ کړئ', 'صفرهای پایانی پنهان شود'],
+  formatShow: ['Show', 'وښایئ', 'نمایش'],
+  formatHide: ['Hide', 'پټ کړئ', 'پنهان'],
+  defaultLanguageHelp: ['Applies when no personal language has been selected.', 'کله چې شخصي ژبه نه وي غوره شوې، پلي کېږي.', 'وقتی زبان شخصی انتخاب نشده باشد، اعمال می‌شود.'],
+  displayCurrencyHelp: ['The preferred currency appears first in balances that show both currencies. Amounts keep their original currency.', 'په دوه‌اسعاره بیلانسونو کې غوره اسعار لومړی ښودل کېږي. مبلغونه خپل اصلي اسعار ساتي.', 'در موجودی‌های دو ارزی، ارز ترجیحی اول نمایش داده می‌شود. مبالغ با ارز اصلی‌شان باقی می‌مانند.'],
+  passwordMinimumSetting: ['Minimum password length', 'د پاسورډ لږ تر لږه اوږدوالی', 'حداقل طول رمز عبور'],
+  passwordPolicyRange: ['Use a password between {min} and 256 characters.', 'پاسورډ باید له {min} څخه تر ۲۵۶ تورو پورې وي.', 'رمز عبور باید بین {min} تا ۲۵۶ نویسه باشد.'],
+  sessionTimeoutSetting: ['Maximum session age (minutes)', 'د ناستې اعظمي موده (دقیقې)', 'حداکثر مدت نشست (دقیقه)'],
+  loginLimitSetting: ['Sign-in attempts per account and IP per minute', 'په دقیقه کې د حساب او IP د ننوتلو هڅې', 'تلاش ورود در دقیقه برای هر حساب و IP'],
+  requireAdminFactorSetting: ['Require 2FA for protected administrator changes', 'د مدیر خوندي بدلونونو لپاره دوه‌پړاوییز تایید اړین کړئ', 'تأیید دومرحله‌ای برای تغییرات حساس مدیر الزامی باشد'],
+  securitySettingsHelp: ['Password length applies to new and changed passwords. Protected changes require your password and your second factor when enrolled.', 'د پاسورډ اوږدوالی پر نویو او بدلو شویو پاسورډونو پلي کېږي. خوندي بدلونونه پاسورډ او که فعال وي، دویم تایید غواړي.', 'حداقل طول برای رمزهای جدید و تغییر داده‌شده اعمال می‌شود. تغییرات حساس به رمز فعلی و در صورت فعال بودن، عامل دوم نیاز دارند.'],
+  settingsReauthTitle: ['Confirm your identity', 'خپل هویت تایید کړئ', 'هویت خود را تأیید کنید'],
+  settingsReauthFailed: ['Check your password and verification code, then try again.', 'خپل پاسورډ او تایید کوډ وګورئ او بیا هڅه وکړئ.', 'رمز عبور و کد تأیید را بررسی کنید و دوباره تلاش کنید.'],
+  settingsEnrollFirst: ['Enable two-factor authentication in your profile first.', 'لومړی په پروفایل کې دوه‌پړاوییز تایید فعال کړئ.', 'ابتدا تأیید دومرحله‌ای را در پروفایل فعال کنید.'],
+  accountSecurityLink: ['Open account security', 'د حساب امنیت پرانیزئ', 'باز کردن امنیت حساب'],
+  publicRegistrationSetting: ['Public registration', 'عامه نوم‌لیکنه', 'ثبت‌نام عمومی'],
+  registrationApprovalSetting: ['Require administrator approval', 'د مدیر تایید اړین کړئ', 'تأیید مدیر الزامی باشد'],
+  registrationOpen: ['Public registration is open.', 'عامه نوم‌لیکنه خلاصه ده.', 'ثبت‌نام عمومی باز است.'],
+  registrationClosed: ['Public registration is closed.', 'عامه نوم‌لیکنه تړلې ده.', 'ثبت‌نام عمومی بسته است.'],
+  registrationApprovalOn: ['New registrations require administrator approval.', 'نوې نوم‌لیکنې د مدیر تایید غواړي.', 'ثبت‌نام‌های جدید به تأیید مدیر نیاز دارند.'],
+  registrationApprovalOff: ['New registrations are activated automatically.', 'نوې نوم‌لیکنې په اتومات ډول فعالېږي.', 'ثبت‌نام‌های جدید خودکار فعال می‌شوند.'],
+  registrationEnvironmentOverride: ['Server settings enforce one or more registration restrictions.', 'د سرور امستنې د نوم‌لیکنې محدودیتونه پلي کوي.', 'تنظیمات سرور محدودیت‌های ثبت‌نام را اعمال می‌کند.'],
   commissions: ['Commissions', 'Ú©Ù…ÛØ³ÛŒÙˆÙ†ÙˆÙ†Ù‡', 'Ú©Ù…ÛŒØ³ÛŒÙˆÙ†â€ŒÙ‡Ø§'],
   receivablesNav: ['Receivables', 'ØªØ±Ù„Ø§Ø³Ù‡ Ú©ÛØ¯ÙˆÙ†Ú©ÙŠ', 'Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ø¯Ø±ÛŒØ§ÙØªÙ†ÛŒ'],
   reportsNav: ['Reports', 'Ø±Ø§Ù¾ÙˆØ±ÙˆÙ†Ù‡', 'Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§'],
@@ -611,6 +676,11 @@ Object.assign(translations, {
   backupCreated: ['Database backup created.', 'د ډیټابېس بیک‌اپ جوړ شو.', 'نسخه پشتیبان پایگاه داده ساخته شد.'],
   noBackups: ['No database backups yet.', 'تر اوسه د ډیټابېس بیک‌اپ نشته.', 'هنوز نسخه پشتیبانی ساخته نشده است.'],
   backupContents: ['Each file contains the complete database schema and records.', 'هر فایل د ډیټابېس بشپړ جوړښت او ریکارډونه لري.', 'هر فایل شامل ساختار و رکوردهای کامل پایگاه داده است.'],
+  themeSetting: ['Theme', 'رنګیزه بڼه', 'پوسته'], lightTheme: ['Light', 'روښانه', 'روشن'], darkTheme: ['Dark', 'تیاره', 'تیره'], systemTheme: ['System', 'سیسټم', 'سیستم'],
+  sidebarSetting: ['Default sidebar', 'د غاړې پټه', 'نوار کناری پیش‌فرض'], sidebarExpanded: ['Expanded', 'پراخه', 'باز'], sidebarCollapsed: ['Collapsed', 'راټوله', 'بسته'], personalAppearanceHelp: ['These preferences are saved on this device for your account.', 'دا غوره‌توبونه په همدې وسیله کې ستاسو د حساب لپاره خوندي کېږي.', 'این ترجیحات روی همین دستگاه برای حساب شما ذخیره می‌شوند.'], brandingPreferencesHelp: ['Company name and logo are managed in General Settings.', 'د شرکت نوم او لوګو په عمومي امستنو کې اداره کېږي.', 'نام و نشان شرکت در تنظیمات عمومی مدیریت می‌شود.'],
+  applicationVersion: ['Application version', 'د اپلېکېشن نسخه', 'نسخه برنامه'], environmentType: ['Environment', 'چاپېریال', 'محیط'], backendHealth: ['Backend health', 'د شاتني سیستم روغتیا', 'سلامت بخش پشتی'], databaseConnectivity: ['Database connectivity', 'ډیټابېس نښلون', 'اتصال پایگاه داده'], lastSettingsUpdate: ['Last settings update', 'د امستنو وروستی بدلون', 'آخرین تغییر تنظیمات'], automaticScheduling: ['Automatic backups', 'اتومات بیک‌اپونه', 'پشتیبان‌گیری خودکار'], backupCapability: ['Backup capability', 'د بیک‌اپ وړتیا', 'قابلیت پشتیبان‌گیری'], isolatedRestoreCapability: ['Isolated restore', 'جلا بیا رغونه', 'بازیابی جداگانه'], rtlCapability: ['Pashto and Dari RTL', 'پښتو او دري RTL', 'راست‌چین پشتو و دری'], supported: ['Supported', 'ملاتړ کېږي', 'پشتیبانی می‌شود'], notSupported: ['Not supported', 'ملاتړ نه کېږي', 'پشتیبانی نمی‌شود'], disabledInDemo: ['Disabled in hosted demo', 'په کوربه ډیمو کې بند دی', 'در نسخه نمایشی میزبانی‌شده غیرفعال است'], 'hosted-demo': ['Hosted demo', 'کوربه ډیمو', 'نسخه نمایشی میزبانی‌شده'], production: ['Production', 'تولیدي', 'عملیاتی'], development: ['Development', 'پراختیا', 'توسعه'], test: ['Test', 'ازموینه', 'آزمایش'], healthy: ['Healthy', 'روغ', 'سالم'], connected: ['Connected', 'نښتی', 'متصل'], notAvailable: ['Not available', 'شتون نه لري', 'موجود نیست'], systemInfoUnavailable: ['System information is unavailable.', 'د سیسټم معلومات نشته.', 'اطلاعات سیستم در دسترس نیست.'],
+  lastSuccessfulBackup: ['Last successful backup', 'وروستی بریالی بیک‌اپ', 'آخرین پشتیبان موفق'], restoreBackup: ['Restore to a new database', 'نوې ډیټابېس ته بیا رغول', 'بازیابی در پایگاه داده جدید'], restoreWarning: ['This creates a separate database and does not replace the active database.', 'دا جلا ډیټابېس جوړوي او فعلي ډیټابېس نه بدلوي.', 'این کار پایگاه داده جداگانه می‌سازد و پایگاه فعال را جایگزین نمی‌کند.'], restoreConfirmation: ['Type RESTORE TO NEW DATABASE', 'RESTORE TO NEW DATABASE ولیکئ', 'عبارت RESTORE TO NEW DATABASE را وارد کنید'], restoreComplete: ['Backup restored to a new database:', 'بیک‌اپ نوې ډیټابېس ته بیا ورغول شو:', 'نسخه پشتیبان در پایگاه داده جدید بازیابی شد:'],
+  automaticSchedulingUnavailable: ['Automatic backups are not configured because this deployment has no supported scheduler.', 'اتومات بیک‌اپونه نه دي تنظیم شوي، ځکه دا چاپېریال ملاتړ شوی مهالوېش‌کوونکی نه لري.', 'پشتیبان‌گیری خودکار تنظیم نشده چون زمان‌بند پشتیبانی‌شده‌ای در این محیط وجود ندارد.'],
   salariesNav: ['Salaries', 'Ù…Ø¹Ø§Ø´ÙˆÙ†Ù‡', 'Ù…Ø¹Ø§Ø´â€ŒÙ‡Ø§'],
   reconciliationNav: ['Reconciliation', 'Ù¾Ø®Ù„Ø§ÙŠÙ†Ù‡', 'ØªØ·Ø¨ÛŒÙ‚'],
   finance: ['Cash & Balances', 'Ù†ØºØ¯Û Ø§Ùˆ Ø¨ÛŒÙ„Ø§Ù†Ø³ÙˆÙ†Ù‡', 'Ù†Ù‚Ø¯ Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒâ€ŒÙ‡Ø§'],
@@ -744,6 +814,7 @@ const groups = [
   [
     'administrationGroup',
     [
+      { id: 'systemSettings', page: 'system-settings', icon: 'settings' },
       { id: 'users', page: 'users', icon: 'users' },
       { id: 'audit', page: 'audit', icon: 'audit' },
       ...(!demoMode ? [{ id: 'backups', page: 'backups', label: 'databaseBackups', icon: 'download' }] : []),
@@ -851,6 +922,7 @@ const permissionKeyForItem = (item) =>
             : item.page;
 const canNavigate = (role, item, user) => {
   if (role === 'ADMIN') return true;
+  if (item.page === 'system-settings') return false;
   if (item.page === 'backups') return false;
   if (user?.permissionsConfigured)
     return user.permissions?.includes(permissionKeyForItem(item)) ?? false;
@@ -925,12 +997,6 @@ const amounts = new Set([
   'commission',
   'profit',
 ]);
-const formatMoney = (v) => {
-  if (v === null || v === undefined) return '—';
-  const n = BigInt(v),
-    a = n < 0n ? -n : n;
-  return `${n < 0n ? '-' : ''}${a / 100n}.${String(a % 100n).padStart(2, '0')}`;
-};
 const formatFileSize = (bytes) => {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let size = Number(bytes ?? 0), unit = 0;
@@ -1025,7 +1091,8 @@ const columns = {
   audit: ['actorId', 'action', 'reference', 'createdAt'],
 };
 export default function App() {
-  const { language } = useLanguage();
+  const { language, format, applyDisplayPreferences } = useLanguage();
+  const { amount: formatMoney, date: formatDate, dateTime: formatDateTime, currency: formatCurrency, currencyLabel } = format;
   const t = (k) =>
     repairMojibake(Object.hasOwn(translations, k)
       ? translations[k][language === 'ps-AF' ? 1 : language === 'fa-AF' ? 2 : 0]
@@ -1055,6 +1122,17 @@ export default function App() {
   const [profileDraft, setProfileDraft] = useState({ name: '', email: '' });
   const [legacy, setLegacy] = useState(null);
   const [approvalPanel, setApprovalPanel] = useState(null);
+  const [settingsSection, setSettingsSection] = useState('general');
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [branding, setBranding] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${base}/branding`, { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (result && !controller.signal.aborted) setBranding((current) => current ?? result); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [pendingApprovalCount, setPendingApprovalCount] = useState(null);
   const [approvalStatusFilter, setApprovalStatusFilter] = useState('PENDING');
   const [approvalSearch, setApprovalSearch] = useState('');
@@ -1078,19 +1156,29 @@ export default function App() {
   const [confirmation, setConfirmation] = useState(null);
   const saving = useRef(false);
   const confirmationDialog = useRef(null);
+  const transactionModal = useRef(null);
+  const transactionOpener = useRef(null);
+  const transactionInitial = useRef('');
   const [installPrompt, setInstallPrompt] = useState(null);
   const [dark, setDark] = useState(
     () => localStorage.getItem('m2u.theme') === 'dark',
   );
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('m2u.theme.mode') || (localStorage.getItem('m2u.theme') === 'dark' ? 'dark' : 'light'));
   const [token, setToken] = useState(''),
     [user, setUser] = useState(null),
     [loginChallenge, setLoginChallenge] = useState(''),
     [page, setPage] = useState('dashboard'),
     [data, setData] = useState(null),
     [backupRows, setBackupRows] = useState([]),
+    [selectedRestore, setSelectedRestore] = useState(''),
+    [restorePhrase, setRestorePhrase] = useState(''),
+    [restorePassword, setRestorePassword] = useState(''),
+    [restoreFactor, setRestoreFactor] = useState(''),
+    [restoreResult, setRestoreResult] = useState(''),
     [number, setNumber] = useState(1),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
+    [confirming, setConfirming] = useState(false),
     [form, setForm] = useState(null),
     [lookups, setLookups] = useState({}),
     [query, setQuery] = useState(''),
@@ -1103,6 +1191,17 @@ export default function App() {
   const [registrationMessage, setRegistrationMessage] = useState('');
   const [registrationError, setRegistrationError] = useState('');
   const [registrationPassword, setRegistrationPassword] = useState('');
+  const [registrationAvailability, setRegistrationAvailability] = useState(null);
+  const registrationMinLength = registrationAvailability?.passwordMinLength ?? 12;
+  useEffect(() => {
+    if (token || !registrationAllowedByBuild) return;
+    const controller = new AbortController();
+    fetch(`${base}/registration-status`, { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((status) => { if (!controller.signal.aborted) setRegistrationAvailability(status); })
+      .catch(() => { if (!controller.signal.aborted) setRegistrationAvailability(null); });
+    return () => controller.abort();
+  }, [token]);
   async function submitRegistration(e) {
     e.preventDefault();
     const registrationForm = e.currentTarget;
@@ -1110,7 +1209,7 @@ export default function App() {
     setRegistrationMessage('');
     const values = new FormData(e.currentTarget);
     const password = String(values.get('password') || '');
-    if (password.length < 12 || password.length > 256) {
+    if (password.length < registrationMinLength || password.length > 256) {
       setRegistrationError('passwordPolicy');
       return;
     }
@@ -1137,9 +1236,19 @@ export default function App() {
       window.removeEventListener('afghan-power-install-prompt', onInstall);
   }, []);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('m2u.theme', dark ? 'dark' : 'light');
-  }, [dark]);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const isDark = themeMode === 'system' ? media.matches : themeMode === 'dark';
+      setDark(isDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      localStorage.setItem('m2u.theme', isDark ? 'dark' : 'light');
+    };
+    apply();
+    if (themeMode !== 'system') return undefined;
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [themeMode]);
+  useEffect(() => { localStorage.setItem('m2u.theme.mode', themeMode); }, [themeMode]);
   useEffect(() => {
     localStorage.setItem('m2u.sidebar.groups', JSON.stringify(closed));
   }, [closed]);
@@ -1219,7 +1328,13 @@ export default function App() {
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    const out = await r.json();
+    const responseText = await r.text();
+    let out;
+    try {
+      out = JSON.parse(responseText);
+    } catch {
+      throw Error(`HTTP ${r.status}: ${responseText.trim() ? 'Invalid response from the server.' : 'Empty response from the server. Please retry.'}`);
+    }
     if (!r.ok) {
       if (r.status === 401 && auth && path !== 'me/password') {
         setToken('');
@@ -1256,10 +1371,10 @@ export default function App() {
     setBusy(true);
     setError('');
     try {
-      if (page === 'approvals') { const status = approvalStatusFilter === 'ALL' ? '' : `&status=${encodeURIComponent(approvalStatusFilter)}`; const search = approvalSearch.trim() ? `&q=${encodeURIComponent(approvalSearch.trim())}` : ''; const [policy, requests, ...counts] = await Promise.all([call(approvalPolicyPath(approvalPolicyKind, approvalPolicyCurrency)), call(`approvals?page=${approvalPage}&pageSize=25${status}${search}`), ...['PENDING','APPROVED','REJECTED','CANCELLED'].map((state) => call(`approvals?status=${state}&pageSize=1`))]); if (id === requestId.current) setApprovalPanel({ policy, requests: requests.rows, total: requests.total, totals: Object.fromEntries(['PENDING','APPROVED','REJECTED','CANCELLED'].map((state, i) => [state, counts[i].total])) }); return; }
+      if (page === 'approvals') { const status = approvalStatusFilter === 'ALL' ? '' : `&status=${encodeURIComponent(approvalStatusFilter)}`; const search = approvalSearch.trim() ? `&q=${encodeURIComponent(approvalSearch.trim())}` : ''; const [policy, requests, ...counts] = await Promise.all([call(approvalPolicyPath(approvalPolicyKind, approvalPolicyCurrency)), call(`approvals?page=${approvalPage}&pageSize=25${status}${search}`), ...['PENDING','APPROVED','REJECTED','CANCELLED'].map((state) => call(`approvals?status=${state}&pageSize=1`))]); const registrations = user?.role === 'ADMIN' ? await call('registration-requests') : { rows: [], total: 0 }; if (id === requestId.current) setApprovalPanel({ policy, requests: requests.rows, total: requests.total, registrations: registrations.rows, registrationTotal: registrations.total, registrationReadOnly: registrations.readOnly, totals: Object.fromEntries(['PENDING','APPROVED','REJECTED','CANCELLED'].map((state, i) => [state, counts[i].total])) }); return; }
       if (page === 'commissions') { const [policy, contracts] = await Promise.all([call('commission-policy'), call('commission-contracts')]); if (id === requestId.current) setCommissionPanel((current) => current ? { ...current, policy, contracts: contracts.rows, accruals: current.accruals ?? [] } : { policy, contracts: contracts.rows, accruals: [], targets: {} }); return; }
       if (page === 'backups') { const result = await call('backups'); if (id === requestId.current) { setBackupRows(result.backups ?? []); setData(null); } return; }
-      if (page === 'profile' || page === 'legacy-ledger-reconciliation') { setData(null); return; }
+      if (page === 'profile' || page === 'legacy-ledger-reconciliation' || page === 'system-settings') { setData(null); return; }
       if (page === 'approval-settings') {
         const policy = await call(approvalPolicyPath(approvalPolicyKind, approvalPolicyCurrency));
         if (id === requestId.current) { setData(null); setApprovalPanel({ policy, requests: [] }); }
@@ -1357,6 +1472,28 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function restoreBackup(event) {
+    event.preventDefault();
+    if (!selectedRestore || busy) return;
+    setBusy(true);
+    setError('');
+    setRestoreResult('');
+    try {
+      const result = await call(`backups/${selectedRestore}/restore`, {
+        confirmation: restorePhrase,
+        password: restorePassword,
+        factor: restoreFactor,
+      });
+      setRestoreResult(result.database);
+      setSelectedRestore('');
+      setRestorePhrase('');
+      setRestorePassword('');
+      setRestoreFactor('');
+      setNotice(t('restoreComplete'));
+    } catch (failure) {
+      setError(failure.message === 'Reauthentication failed' ? t('settingsReauthFailed') : failure.message);
+    } finally { setBusy(false); }
+  }
   useEffect(() => {
     loadTimer.current = setTimeout(load, query ? 180 : 0);
     return () => {
@@ -1391,6 +1528,25 @@ export default function App() {
       confirmationDialog.current?.showModal();
   }, [confirmation]);
   useEffect(() => {
+    const modalOpen = !!form && ['sales', 'purchases'].includes(page) && !form._id;
+    if (!modalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusable = () => [...(transactionModal.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])].filter((element) => element.getClientRects().length);
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeTransactionModal(); }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0], last = items.at(-1);
+      if (event.shiftKey && (document.activeElement === first || !transactionModal.current?.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !transactionModal.current?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    requestAnimationFrame(() => focusable()[0]?.focus());
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKeyDown); };
+  }, [form, page, busy]);
+  useEffect(() => {
     setForm(null);
     if (token && quickRef.current === page) {
       quickRef.current = null;
@@ -1401,6 +1557,7 @@ export default function App() {
     };
   }, [token, page]);
   function go(p) {
+    if (page === 'system-settings' && settingsDirty && !window.confirm(t('unsavedSettingsWarning'))) return;
     setNotice('');
     if (isMobile && mobileSidebarOpen) closeMobileSidebar();
     setNavOpen(false);
@@ -1485,6 +1642,7 @@ export default function App() {
     return all;
   }
   async function openForm() {
+    if (['sales', 'purchases'].includes(page)) transactionOpener.current = document.activeElement;
     const id = ++formRequestId.current;
     setError('');
     setNetworkFilter('');
@@ -1535,9 +1693,18 @@ export default function App() {
                     ? crypto.randomUUID()
                     : '';
       setForm(values);
+      if (['sales', 'purchases'].includes(page)) transactionInitial.current = JSON.stringify(values);
     } catch (e) {
       if (id === formRequestId.current) setError(e.message);
     }
+  }
+  function closeTransactionModal() {
+    if (busy) return;
+    if (form && JSON.stringify(form) !== transactionInitial.current && !window.confirm(t('unsavedSettingsWarning'))) return;
+    setForm(null);
+    setError('');
+    setNetworkFilter('');
+    requestAnimationFrame(() => transactionOpener.current?.focus?.());
   }
   async function submit(e) {
     e.preventDefault();
@@ -1568,12 +1735,10 @@ export default function App() {
         );
       saving.current = false;
       setForm(null);
+      if (['sales', 'purchases'].includes(page)) requestAnimationFrame(() => transactionOpener.current?.focus?.());
       setNotice(
         t(
-          (['FINANCE', 'PURCHASE', 'TRANSFER', 'ALLOCATION', 'FX'].includes(
-            result?.kind,
-          ) &&
-            result?.status === 'PENDING') ||
+          result?.status === 'PENDING' ||
             result?.status === 'AWAITING_APPROVAL'
             ? 'pendingApproval'
             : 'saved',
@@ -1652,12 +1817,17 @@ export default function App() {
     if (saving.current || !confirmation) return;
     saving.current = true;
     const { row, action } = confirmation;
-    const reason = new FormData(event.currentTarget).get('reason');
+    const form = event.currentTarget instanceof HTMLFormElement
+      ? event.currentTarget
+      : event.currentTarget.form;
     setBusy(true);
+    setConfirming(true);
     setError('');
     try {
+      const formData = form ? new FormData(form) : new FormData();
+      const reason = formData.get('reason');
       const result = action === 'sale-reverse'
-        ? await call(`sales/${row.id}/reverse`, Object.fromEntries(new FormData(event.currentTarget)))
+        ? await call(`sales/${row.id}/reverse`, Object.fromEntries(formData))
         :
         action === 'delete'
           ? await call(`${page}/${row.id}`, undefined, token, 'DELETE')
@@ -1679,6 +1849,7 @@ export default function App() {
       setError(e.message);
     } finally {
       saving.current = false;
+      setConfirming(false);
       setBusy(false);
     }
   }
@@ -1821,6 +1992,10 @@ export default function App() {
       ).length;
       pageNumber++;
     } while ((pageNumber - 1) * 100 < total);
+    if (user?.role === 'ADMIN') {
+      const registrations = await call('registration-requests');
+      count += registrations.total;
+    }
     if (expectedRequestId === requestId.current) setPendingApprovalCount(count);
     return count;
   }
@@ -1835,8 +2010,11 @@ export default function App() {
         call(`approvals?page=${approvalPage}&pageSize=25${statusQuery}${searchQuery}`),
         ...['PENDING','APPROVED','REJECTED','CANCELLED'].map((status) => call(`approvals?status=${status}&pageSize=1`)),
       ]);
+      const registrations = user.role === 'ADMIN'
+        ? await call('registration-requests')
+        : { rows: [], total: 0 };
       await refreshPendingApprovalCount();
-      setApprovalPanel({ policy, requests: requests.rows, total: requests.total, totals: Object.fromEntries(['PENDING','APPROVED','REJECTED','CANCELLED'].map((status, index) => [status, counts[index].total])) });
+      setApprovalPanel({ policy, requests: requests.rows, total: requests.total, registrations: registrations.rows, registrationTotal: registrations.total, registrationReadOnly: registrations.readOnly, totals: Object.fromEntries(['PENDING','APPROVED','REJECTED','CANCELLED'].map((status, index) => [status, counts[index].total])) });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -2165,6 +2343,31 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function decideRegistration(event, id) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const decision = event.nativeEvent.submitter?.value;
+    if (!['approve', 'reject'].includes(decision)) return;
+    const fields = new FormData(form);
+    setBusy(true);
+    setError('');
+    try {
+      await call(`registration-requests/${id}/${decision}`, {
+        password: fields.get('reauthPassword'),
+        factor: fields.get('reauthFactor'),
+      });
+      const registrations = await call('registration-requests');
+      setApprovalPanel((current) => current ? { ...current, registrations: registrations.rows, registrationTotal: registrations.total, registrationReadOnly: registrations.readOnly } : current);
+      await refreshPendingApprovalCount();
+      setNotice(t('saved'));
+    } catch (e) {
+      setError(e.message === 'Reauthentication failed' ? t('settingsReauthFailed')
+        : e.message === 'Enroll in two-factor authentication first' ? t('settingsEnrollFirst') : e.message);
+    } finally {
+      form.reset();
+      setBusy(false);
+    }
+  }
   async function openStatement(id) {
     setError('');
     setBusy(true);
@@ -2298,7 +2501,7 @@ export default function App() {
                           defaultValue={
                             approvalPanel.policy.threshold === null
                               ? ''
-                              : formatMoney(approvalPanel.policy.threshold)
+                              : decimalFromMinorUnits(approvalPanel.policy.threshold)
                           }
                         />
                       </label>
@@ -2375,8 +2578,9 @@ export default function App() {
           {t('install')}
         </button>
       )}
+      {token && <NotificationCenter t={t} call={call} format={format} />}
       <LanguageMenu />
-      <button aria-label="Theme" onClick={() => setDark(!dark)}>
+      <button aria-label="Theme" onClick={() => setThemeMode(dark ? 'light' : 'dark')}>
         <Icon name={dark ? 'sun' : 'moon'} />
       </button>
     </div>
@@ -2387,10 +2591,10 @@ export default function App() {
         <div className="login-card">
           {controls}
           <div className="brand-icon">
-            <Icon name="bolt" size={30} />
+            {branding?.logo ? <img className="company-brand-logo" src={branding.logo} alt="" /> : <Icon name="bolt" size={30} />}
           </div>
-          <h1>M2U &amp; Top-Up</h1>
-          <p>Afghan Power</p>
+          <h1 dir="auto">{branding?.systemName ?? 'M2U & Top-Up'}</h1>
+          <p dir="auto">{branding?.companyName ?? 'Afghan Power'}</p>
           {!registering && loginChallenge && (
             <section className="login-verification" aria-labelledby="login-verification-title">
               <h2 id="login-verification-title">{t('verifyIdentity')}</h2>
@@ -2402,10 +2606,10 @@ export default function App() {
               <label>{t('fullName')}<input name="name" required maxLength={160} autoComplete="name" /></label>
               <label>{t('email')}<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
               <label>{t('phoneNumber')}<input name="phone" type="tel" required maxLength={32} autoComplete="tel" /></label>
-              <label>{t('password')}<div className="password"><input name="password" type={show ? 'text' : 'password'} required minLength={12} maxLength={256} autoComplete="new-password" value={registrationPassword} onChange={(e) => setRegistrationPassword(e.target.value)} /><button type="button" onClick={() => setShow(!show)} aria-label={t(show ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
+              <label>{t('password')}<div className="password"><input name="password" type={show ? 'text' : 'password'} required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" value={registrationPassword} onChange={(e) => setRegistrationPassword(e.target.value)} /><button type="button" onClick={() => setShow(!show)} aria-label={t(show ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
               <div className="password-strength" aria-live="polite"><span>{t('passwordStrength')}</span><strong data-strength={registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair'}>{t(registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair')}</strong></div>
-              <label>{t('confirmPassword')}<div className="password"><input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required minLength={12} maxLength={256} autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
-              {registrationError && <p role="alert" className="error">{registrationError === 'passwordPolicy' ? t('passwordPolicy') : t(registrationError)}</p>}
+              <label>{t('confirmPassword')}<div className="password"><input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
+              {registrationError && <p role="alert" className="error">{registrationError === 'passwordPolicy' ? t('passwordPolicyRange').replace('{min}', registrationMinLength) : t(registrationError)}</p>}
               {registrationMessage && <p role="status" className="registration-note">{t(registrationMessage)}</p>}
               <button className="primary" type="submit">{t('createAccount')}</button>
               <button type="button" className="login-back registration-link" onClick={() => { setRegistering(false); setRegistrationError(''); setRegistrationMessage(''); }}>{t('alreadyAccount')}</button>
@@ -2472,7 +2676,7 @@ export default function App() {
               </>
             )}
           </form>}
-          {publicRegistrationEnabled && !registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
+          {registrationAllowedByBuild && registrationAvailability?.enabled && !registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
           {error && (
             <p role="alert" className="error">
               {error}
@@ -2488,8 +2692,9 @@ export default function App() {
       ? t(v ? 'active' : 'inactive')
       : amounts.has(k)
         ? formatMoney(v)
-        : k === 'createdAt'
-          ? new Date(v).toLocaleString(language, { timeZone: 'Asia/Kabul' })
+        : ['createdAt', 'updatedAt', 'decidedAt', 'closedAt'].includes(k)
+          ? formatDateTime(v)
+          : ['currency', 'fromCurrency', 'toCurrency'].includes(k) ? currencyLabel(v ?? '—')
           : relation[k] || k === 'actorId' || k === 'partyId'
             ? (labels?.[v] ??
               lookups[relation[k]]?.find((x) => x.id === v)?.name ??
@@ -2895,7 +3100,7 @@ export default function App() {
             {t('saveDraft')}
           </button>
         )}
-        <button className="primary" disabled={busy}>
+        <button type="button" className="primary" disabled={busy} onClick={submit}>
           {inlineForm && page === 'sales' ? t('submitRequest') : t('save')}
         </button>
       </div>
@@ -2907,7 +3112,7 @@ export default function App() {
     >
       <aside id="app-sidebar" inert={isMobile && !mobileSidebarOpen}>
         <div className="sidebar-heading">
-          <SidebarBrand />
+          <SidebarBrand branding={branding} />
           <button
             ref={sidebarClose}
             type="button"
@@ -3060,7 +3265,7 @@ export default function App() {
           >
             <div>
               <small>AFGHAN POWER / M2U</small>
-              <h1>{t(page)}</h1>
+              <h1>{t(page === 'system-settings' ? 'systemSettings' : page)}</h1>
               {page !== 'dashboard' && (
                 <p className="page-description">
                   {
@@ -3073,7 +3278,7 @@ export default function App() {
               {page === 'statements' && ['ADMIN', 'MANAGER', 'ACCOUNTANT', 'AUDITOR', 'BRANCH_MANAGER', 'AGENCY'].includes(user.role) && <button disabled={busy} onClick={chooseAgencyStatement}>{t('agencyFinancialStatement')}</button>}
             </div>
             <div className="tools">
-              {page !== 'dashboard' && (
+              {page !== 'dashboard' && page !== 'system-settings' && (
                 <button onClick={load}>
                   <Icon name="refresh" size={17} />
                   {t('refresh')}
@@ -3214,17 +3419,31 @@ export default function App() {
                   <button className="primary" type="submit" disabled={busy}>{t('save')}</button>
                 </div>
               </form>
+              <div className="tools profile-security-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setSecurity({ mode: user.totpEnabled ? 'manage' : 'enroll' });
+                  }}
+                >
+                  {t('twoFactor')}
+                </button>
+              </div>
             </section>
           )}
           {page === 'backups' && user?.role === 'ADMIN' && (
             <section className="panel records-panel database-backups-panel">
               <div className="panel-heading">
                 <h2>{t('databaseBackups')}</h2>
-                <button className="primary" type="button" onClick={createBackup} disabled={busy}>
+                <button className="primary" type="button" onClick={createBackup} disabled={busy || demoMode}>
                   <Icon name="download" size={17} />
                   {t(busy ? 'creatingBackup' : 'createBackup')}
                 </button>
               </div>
+              {demoMode && <p className="context-note" role="status">{t('disabledInDemo')}</p>}
+              {backupRows[0] && <p className="context-note">{t('lastSuccessfulBackup')}: {formatDateTime(backupRows[0].createdAt)}</p>}
+              <p className="context-note">{t('automaticSchedulingUnavailable')}</p>
               <p className="context-note">{t('backupContents')}</p>
               <div className="table-wrap">
                 <table>
@@ -3232,15 +3451,23 @@ export default function App() {
                   <tbody>
                     {backupRows.map((backup) => (
                       <tr key={backup.id}>
-                        <td>{new Date(backup.createdAt).toLocaleString(language, { timeZone: 'Asia/Kabul' })}</td>
+                        <td>{formatDateTime(backup.createdAt)}</td>
                         <td>{formatFileSize(backup.sizeBytes)}</td>
-                        <td><button type="button" disabled={busy} onClick={() => downloadBackup(backup)}><Icon name="download" size={16} />{t('downloadBackup')}</button></td>
+                        <td className="backup-actions"><button type="button" disabled={busy || demoMode} onClick={() => downloadBackup(backup)}><Icon name="download" size={16} />{t('downloadBackup')}</button><button type="button" disabled={busy || demoMode} onClick={() => { setSelectedRestore(backup.id); setRestoreResult(''); setRestorePhrase(''); }}>{t('restoreBackup')}</button></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 {!backupRows.length && <p className="empty">{t('noBackups')}</p>}
               </div>
+              {selectedRestore && !demoMode && <form className="restore-workflow" onSubmit={restoreBackup}>
+                <h3>{t('restoreBackup')}</h3><p className="context-note">{t('restoreWarning')}</p>
+                <label>{t('restoreConfirmation')}<input required value={restorePhrase} onChange={(event) => setRestorePhrase(event.target.value)} autoComplete="off" /></label>
+                <label>{t('currentPassword')}<input required type="password" maxLength={256} value={restorePassword} onChange={(event) => setRestorePassword(event.target.value)} autoComplete="current-password" /></label>
+                {user.totpEnabled && <label>{t('loginFactor')}<input required dir="ltr" value={restoreFactor} onChange={(event) => setRestoreFactor(event.target.value)} autoComplete="one-time-code" /></label>}
+                <div className="tools"><button className="primary" type="submit" disabled={busy || restorePhrase !== 'RESTORE TO NEW DATABASE'}>{t('restoreBackup')}</button><button type="button" disabled={busy} onClick={() => setSelectedRestore('')}>{t('cancel')}</button></div>
+              </form>}
+              {restoreResult && <p className="context-note" role="status">{t('restoreComplete')} <strong dir="ltr">{restoreResult}</strong></p>}
             </section>
           )}
           {page === 'dashboard' && (
@@ -3283,18 +3510,17 @@ export default function App() {
             <Dashboard
               data={data}
               t={t}
-              format={formatMoney}
+              format={format}
               go={go}
               quick={quick}
               activate={activateNavigationItem}
               can={dashboardCan}
               health={health}
               user={user}
-              language={language}
             />
           )}
           {page !== 'dashboard' && page !== 'profile' && page !== 'backups' &&
-            !['balances', 'reconciliation', 'approval-settings', 'legacy-ledger-reconciliation'].includes(page) && (
+            !['balances', 'reconciliation', 'approval-settings', 'legacy-ledger-reconciliation', 'system-settings'].includes(page) && (
               <form
                 className="tools date-filters"
                 onSubmit={(event) => {
@@ -3336,15 +3562,15 @@ export default function App() {
               <div className="metrics-grid">
                 <div>
                   <small>{t('receivable')}</small>
-                  <strong>{formatMoney(data.receivable)} AFN</strong>
+                  <strong>{formatCurrency(data.receivable, 'AFN')}</strong>
                 </div>
                 <div>
                   <small>{t('customerAdvances')}</small>
-                  <strong>{formatMoney(data.customerAdvances)} AFN</strong>
+                  <strong>{formatCurrency(data.customerAdvances, 'AFN')}</strong>
                 </div>
                 <div>
                   <small>{t('salesRevenue')}</small>
-                  <strong>{formatMoney(data.salesRevenue)} AFN</strong>
+                  <strong>{formatCurrency(data.salesRevenue, 'AFN')}</strong>
                 </div>
               </div>
               <p className="context-note">{t('statementLimit')}</p>
@@ -3381,19 +3607,58 @@ export default function App() {
           )}
           {page === 'journals' && data?.incomplete && <p role="status" className="context-note">{t('incompleteBranchLedger')}</p>}
           {page === 'stock-adjustments' && <StockAdjustments call={call} user={user} language={language} refreshBadge={refreshPendingApprovalCount} />}
+          {page === 'system-settings' && user.role === 'ADMIN' && (
+            <SystemSettings
+              t={t}
+              format={format}
+              section={settingsSection}
+              onSelect={setSettingsSection}
+              openPage={go}
+              demoMode={demoMode}
+              totpEnabled={user.totpEnabled}
+              onDirtyChange={setSettingsDirty}
+              call={call}
+              onSettingsSaved={(settings) => {
+                setBranding({ systemName: settings.systemName, companyName: settings.companyName, logo: settings.logo });
+                applyDisplayPreferences(settings);
+              }}
+              theme={themeMode}
+              setTheme={setThemeMode}
+              collapsed={collapsed}
+              setCollapsed={setCollapsed}
+              formatDateTime={formatDateTime}
+            />
+          )}
           {page === 'approval-settings' && <section className="panel"><p className="context-note">{t('pendingPolicyNotice')}</p>{approvalPolicyControls}</section>}
           {page === 'approvals' && approvalPanel && <section className="approval-summary-grid">{['PENDING','APPROVED','REJECTED','CANCELLED'].map((status)=> <article className="panel" key={status}><small>{t(status)}</small><strong>{approvalPanel.totals?.[status] ?? approvalPanel.requests.filter((row)=>row.status===status).length}</strong></article>)}</section>}
-          {page === 'commissions' && commissionPanel && <><div className="commission-tabs" role="tablist" aria-label={t('commissions')}>{[['transactions','transactions'],['contracts','commissionContracts'],['settings','commissionPolicySettings']].map(([id,label])=><button type="button" role="tab" key={id} aria-selected={commissionTab===id} className={commissionTab===id?'active':''} onClick={()=>{setCommissionTab(id);setCommissionPage(1)}}>{t(label)}</button>)}</div>{commissionTab==='transactions' && <section className="panel"><div className="panel-heading"><h2>{t('transactions')}</h2><label className="table-search"><Icon name="search"/><input aria-label={t('search')} placeholder={t('search')} value={commissionSearch} onChange={(event)=>{setCommissionSearch(event.target.value);setCommissionPage(1)}}/></label></div><div className="table-wrap"><table><thead><tr><th>{t('reference')}</th><th>{t('targetType')}</th><th>{t('targetId')}</th><th>{t('amount')}</th><th>{t('createdAt')}</th></tr></thead><tbody>{commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).slice((commissionPage-1)*25,commissionPage*25).map(row=><tr key={row.id}><td>{row.saleReference}</td><td>{t(row.targetType)}</td><td>{row.targetId}</td><td>{formatMoney(row.amount)} AFN</td><td>{new Date(row.createdAt).toLocaleString(language)}</td></tr>)}</tbody></table>{!commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length&&<p className="empty">{t('empty')}</p>}</div><div className="pagination"><button type="button" disabled={commissionPage<=1} onClick={()=>setCommissionPage((current)=>Math.max(1,current-1))}>{t('previous')}</button><span>{commissionPage} / {Math.max(1,Math.ceil(commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length/25))}</span><button type="button" disabled={commissionPage>=Math.ceil(commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length/25)} onClick={()=>setCommissionPage((current)=>current+1)}>{t('next')}</button></div></section>}</>}
+          {page === 'commissions' && commissionPanel && <><div className="commission-tabs" role="tablist" aria-label={t('commissions')}>{[['transactions','transactions'],['contracts','commissionContracts'],['settings','commissionPolicySettings']].map(([id,label])=><button type="button" role="tab" key={id} aria-selected={commissionTab===id} className={commissionTab===id?'active':''} onClick={()=>{setCommissionTab(id);setCommissionPage(1)}}>{t(label)}</button>)}</div>{commissionTab==='transactions' && <section className="panel"><div className="panel-heading"><h2>{t('transactions')}</h2><label className="table-search"><Icon name="search"/><input aria-label={t('search')} placeholder={t('search')} value={commissionSearch} onChange={(event)=>{setCommissionSearch(event.target.value);setCommissionPage(1)}}/></label></div><div className="table-wrap"><table><thead><tr><th>{t('reference')}</th><th>{t('targetType')}</th><th>{t('targetId')}</th><th>{t('amount')}</th><th>{t('createdAt')}</th></tr></thead><tbody>{commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).slice((commissionPage-1)*25,commissionPage*25).map(row=><tr key={row.id}><td>{row.saleReference}</td><td>{t(row.targetType)}</td><td>{row.targetId}</td><td>{formatCurrency(row.amount, 'AFN')}</td><td>{formatDateTime(row.createdAt)}</td></tr>)}</tbody></table>{!commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length&&<p className="empty">{t('empty')}</p>}</div><div className="pagination"><button type="button" disabled={commissionPage<=1} onClick={()=>setCommissionPage((current)=>Math.max(1,current-1))}>{t('previous')}</button><span>{commissionPage} / {Math.max(1,Math.ceil(commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length/25))}</span><button type="button" disabled={commissionPage>=Math.ceil(commissionPanel.accruals.filter((row)=>`${row.saleReference} ${row.targetType} ${row.targetId}`.toLowerCase().includes(commissionSearch.trim().toLowerCase())).length/25)} onClick={()=>setCommissionPage((current)=>current+1)}>{t('next')}</button></div></section>}</>}
           {page === 'legacy-ledger-reconciliation' && <LegacyLedgerReconciliation call={call} user={user} language={language} />}
           {page === 'networks' && data?.rows && (
             <NetworkWorkspace
               rows={visibleRows}
               t={t}
-              format={formatMoney}
+              format={format.currency}
               onSelect={setDetail}
             />
           )}{' '}
-          {inlineForm && (
+          {inlineForm && ['sales', 'purchases'].includes(page) && (
+            <div className="transaction-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeTransactionModal(); }}>
+              <section className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title" ref={transactionModal}>
+                <header className="transaction-modal-header">
+                  <h2 id="transaction-modal-title"><Icon name={page} />{t(page === 'sales' ? 'newSale' : 'newPurchase')}</h2>
+                  <button type="button" disabled={busy} onClick={closeTransactionModal} aria-label={t('cancel')}><Icon name="close" /></button>
+                </header>
+                <div className="transaction-modal-content">
+                  <div className="transaction-modal-form">
+                    {(lookups.stocks ?? []).length === 0 && <p className="context-note">{t('noStock')}</p>}
+                    {formBody}
+                  </div>
+                  <TransactionSummary page={page} form={form} t={t} lookups={lookups} />
+                </div>
+              </section>
+            </div>
+          )}
+          {inlineForm && !['sales', 'purchases'].includes(page) && (
             <section className="panel transaction-workspace">
               <div className="panel-heading">
                 <h2>
@@ -3784,9 +4049,9 @@ export default function App() {
           </section></div>}
           {agencyStatement && <div className="overlay" onClick={() => setAgencyStatement(null)}><section className="dialog" role="dialog" aria-modal="true" aria-label={t('agencyFinancialStatement')} onClick={(event) => event.stopPropagation()}>
             <div className="panel-heading"><h2>{agencyStatement.agency.name}</h2><button aria-label={t('cancel')} onClick={() => setAgencyStatement(null)}><Icon name="close" /></button></div>
-            <div className="metrics-grid"><div><small>{t('CASH')} AFN</small><strong>{formatMoney(agencyStatement.cash)}</strong></div><div><small>{t('CASH')} USD</small><strong>{formatMoney(agencyStatement.cashUsd)}</strong></div><div><small>{t('receivable')}</small><strong>{formatMoney(agencyStatement.receivable)} AFN</strong></div><div><small>{t('customerAdvances')}</small><strong>{formatMoney(agencyStatement.customerAdvances)} AFN</strong></div></div>
+            <div className="metrics-grid">{format.currencyOrder.map((code) => <div key={code}><small>{t('CASH')} {currencyLabel(code)}</small><strong>{formatMoney(code === 'AFN' ? agencyStatement.cash : agencyStatement.cashUsd)}</strong></div>)}<div><small>{t('receivable')}</small><strong>{formatCurrency(agencyStatement.receivable, 'AFN')}</strong></div><div><small>{t('customerAdvances')}</small><strong>{formatCurrency(agencyStatement.customerAdvances, 'AFN')}</strong></div></div>
             <p className="context-note">{t('agencyStatementLimit')}</p>
-            <div className="table-wrap"><table><thead><tr><th>{t('reference')}</th><th>{t('account')}</th><th>{t('currency')}</th><th>{t('debit')}</th><th>{t('credit')}</th></tr></thead><tbody>{agencyStatement.entries.map((entry) => <tr key={entry.id}><td>{entry.journal.reference}</td><td>{t(entry.account)}</td><td>{entry.journal.currency}</td><td>{formatMoney(entry.debit)}</td><td>{formatMoney(entry.credit)}</td></tr>)}</tbody></table></div>
+            <div className="table-wrap"><table><thead><tr><th>{t('reference')}</th><th>{t('account')}</th><th>{t('currency')}</th><th>{t('debit')}</th><th>{t('credit')}</th></tr></thead><tbody>{agencyStatement.entries.map((entry) => <tr key={entry.id}><td>{entry.journal.reference}</td><td>{t(entry.account)}</td><td>{currencyLabel(entry.journal.currency)}</td><td>{formatMoney(entry.debit)}</td><td>{formatMoney(entry.credit)}</td></tr>)}</tbody></table></div>
           </section></div>}
           {statementDetail && (
             <div className="overlay" onClick={() => setStatementDetail(null)}>
@@ -3810,7 +4075,7 @@ export default function App() {
                 <p>
                   {t('receivable')}: {formatMoney(statementDetail.receivable)}{' '}
                   AFN · {t('customerAdvances')}:{' '}
-                  {formatMoney(statementDetail.advance)} AFN
+                  {formatCurrency(statementDetail.advance, 'AFN')}
                 </p>
                 <div className="table-wrap">
                   <table>
@@ -4098,6 +4363,25 @@ export default function App() {
                   </select>
                   </label>
                 </div>
+                {user.role === 'ADMIN' && <section aria-labelledby="registration-approval-heading">
+                  <h3 id="registration-approval-heading">{t('pendingAccountRegistrations')} ({approvalPanel.registrationTotal ?? 0})</h3>
+                  {(approvalPanel.registrations ?? []).length === 0 && <p>{t('empty')}</p>}
+                  {(approvalPanel.registrations ?? []).map((applicant) => <article className="panel" key={applicant.id}>
+                    <strong>{applicant.name}</strong>
+                    <p>{applicant.email} · {applicant.phone}</p>
+                    <small>{formatDateTime(applicant.createdAt)}</small>
+                    {!demoMode && !approvalPanel.registrationReadOnly && (
+                      <form className="form-grid settings-reauth" onSubmit={(event) => decideRegistration(event, applicant.id)}
+                        onKeyDown={(event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault(); }}>
+                        <ReauthenticationFields t={t} factorRequired={user.totpEnabled} />
+                        <div className="tools wide">
+                          <button type="submit" value="reject" disabled={busy}>{t('reject')}</button>
+                          <button type="submit" value="approve" className="primary" disabled={busy}>{t('approve')}</button>
+                        </div>
+                      </form>
+                    )}
+                  </article>)}
+                </section>}
                 <h3>{t('approvalHistory')}</h3>
                 {approvalPanel.requests.length === 0 && <p>{t('empty')}</p>}
                 {approvalPanel.requests.map((request) => (
@@ -4106,7 +4390,7 @@ export default function App() {
                     {request.kind === 'REVERSAL'
                       ? request.payload.operationType
                       : (request.payload.kind ?? request.kind)}{' '}
-                    · {formatMoney(request.amount)} {request.currency}{' '}
+                    · {formatCurrency(request.amount, request.currency)}{' '}
                     <span className="status">
                       {t(
                         request.kind === 'REVERSAL' && request.reversalCompleted
@@ -4151,7 +4435,7 @@ export default function App() {
                       {request.events
                         .map(
                           (event) =>
-                            `${event.action}${event.actorName ? ` · ${event.actorName}` : ''} ${new Date(event.createdAt).toLocaleString(language)}`,
+                            `${event.action}${event.actorName ? ` · ${event.actorName}` : ''} ${formatDateTime(event.createdAt)}`,
                         )
                         .join(' · ')}
                     </small>
@@ -4434,7 +4718,7 @@ export default function App() {
                       {allocationPanel.invoices.map((invoice) => (
                         <option key={invoice.id} value={invoice.id}>
                           {invoice.invoiceType} · {invoice.reference} ·{' '}
-                          {formatMoney(invoice.remaining)} AFN
+                          {formatCurrency(invoice.remaining, 'AFN')}
                         </option>
                       ))}
                     </select>
@@ -4491,7 +4775,7 @@ export default function App() {
                           .map((advance) => (
                             <option key={advance.id} value={advance.id}>
                               {advance.reference} ·{' '}
-                              {formatMoney(advance.remaining)} AFN
+                              {formatCurrency(advance.remaining, 'AFN')}
                             </option>
                           ))}
                       </select>
@@ -4625,10 +4909,10 @@ export default function App() {
                         <tr key={row.id}>
                           <td>{row.reference}</td>
                           <td>
-                            {formatMoney(row.fromAmount)} {row.fromCurrency}
+                            {formatCurrency(row.fromAmount, row.fromCurrency)}
                           </td>
                           <td>
-                            {formatMoney(row.toAmount)} {row.toCurrency}
+                            {formatCurrency(row.toAmount, row.toCurrency)}
                           </td>
                           <td>
                             {row.rateNumerator}/{row.rateDenominator}
@@ -4687,7 +4971,7 @@ export default function App() {
                 )}
                 <p className="context-note">{t('periodCorrectionPolicy')}</p>
                 {(periodPanel.plans ?? []).map((plan) => <section className="panel" key={plan.id}>
-                  <strong>{plan.startsAt.slice(0, 10)} — {plan.endsAt.slice(0, 10)}</strong>
+                  <strong>{formatDate(plan.startsAt.slice(0, 10))} — {formatDate(plan.endsAt.slice(0, 10))}</strong>
                   <p>{plan.reason}</p>
                   <span className="status">{t(plan.closedPeriodId ? 'APPROVED' : plan.closeRequestedById ? 'periodClosePending' : 'DRAFT')}</span>
                   {!plan.closedPeriodId && !plan.closeRequestedById && ['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role) && <form onSubmit={(event) => requestPeriodClose(event, plan.id)}>
@@ -4712,12 +4996,12 @@ export default function App() {
                     <tbody>
                       {periodPanel.rows.map((row) => (
                         <tr key={row.id}>
-                          <td>{row.startsAt.slice(0, 10)}</td>
-                          <td>{row.endsAt.slice(0, 10)}</td>
+                          <td>{formatDate(row.startsAt.slice(0, 10))}</td>
+                          <td>{formatDate(row.endsAt.slice(0, 10))}</td>
                           <td>{row.reason}<details><summary>{t('details')}</summary>
-                            <p>{row.id}</p><p>{row.closedById} · {new Date(row.closedAt).toLocaleString(language)}</p>
+                            <p>{row.id}</p><p>{row.closedById} · {formatDateTime(row.closedAt)}</p>
                             <table><thead><tr><th>{t('currency')}</th><th>{t('account')}</th><th>{t('debit')}</th><th>{t('credit')}</th></tr></thead><tbody>
-                              {(row.snapshot?.lines ?? []).map((line) => <tr key={`${line.currency}:${line.account}`}><td>{line.currency}</td><td>{t(line.account)}</td><td>{formatMoney(line.debit)}</td><td>{formatMoney(line.credit)}</td></tr>)}
+                              {(row.snapshot?.lines ?? []).map((line) => <tr key={`${line.currency}:${line.account}`}><td>{currencyLabel(line.currency)}</td><td>{t(line.account)}</td><td>{formatMoney(line.debit)}</td><td>{formatMoney(line.credit)}</td></tr>)}
                             </tbody></table>
                           </details></td>
                         </tr>
@@ -4783,7 +5067,7 @@ export default function App() {
                   >
                     {t('cancel')}
                   </button>
-                  <button className="primary" disabled={busy}>
+                  <button type="button" className="primary" disabled={confirming} onClick={confirmAction}>
                     {t(
                       {
                         delete: 'delete',

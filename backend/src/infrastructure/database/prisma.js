@@ -12,7 +12,7 @@ if (!connectionString) {
   throw new Error('DATABASE_URL must be configured before using Prisma.');
 }
 
-const pool = new pg.Pool({
+export const pool = new pg.Pool({
   connectionString,
   max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 2 : 10)),
   idleTimeoutMillis: 10_000,

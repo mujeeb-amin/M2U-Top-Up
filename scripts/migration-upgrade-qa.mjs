@@ -31,9 +31,13 @@ try {
   await control.end();
   const base = join(root, 'backend/prisma');
   const target = join(scratch, 'prisma');
+  const migrationDirectories = readdirSync(join(base, 'migrations'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const expectedBeforeCount = migrationDirectories.length - 1;
   mkdirSync(join(target, 'migrations'), { recursive: true });
   cpSync(join(base, 'schema.prisma'), join(target, 'schema.prisma'));
-  for (const entry of readdirSync(join(base, 'migrations'))) {
+  for (const entry of migrationDirectories) {
     if (entry !== '20261204040000_sale_reversal_verification') cpSync(join(base, 'migrations', entry), join(target, 'migrations', entry), { recursive: true });
   }
   writeFileSync(join(scratch, 'prisma.config.ts'), "import { defineConfig } from 'prisma/config'; export default defineConfig({ schema: 'prisma/schema.prisma', migrations: { path: 'prisma/migrations' }, datasource: { url: process.env.DATABASE_URL ?? '' } });\n");
@@ -41,7 +45,7 @@ try {
   run(process.execPath, [prismaCli, 'migrate', 'deploy', '--config', join(scratch, 'prisma.config.ts')]);
   client = new pg.Client({ connectionString: isolatedUrl.toString() });
   await client.connect();
-  assert.equal((await client.query('SELECT count(*)::int AS n FROM "_prisma_migrations" WHERE "finished_at" IS NOT NULL')).rows[0].n, 20);
+  assert.equal((await client.query('SELECT count(*)::int AS n FROM "_prisma_migrations" WHERE "finished_at" IS NOT NULL')).rows[0].n, expectedBeforeCount);
   const branch = randomUUID(), user = randomUUID(), journal = randomUUID();
   await client.query('INSERT INTO "Branch" (id,name,code,"updatedAt") VALUES ($1,$2,$3,NOW())', [branch, 'Upgrade QA branch', `B-${id}`]);
   await client.query('INSERT INTO "User" (id,name,email,"passwordHash",role,"updatedAt") VALUES ($1,$2,$3,$4,$5,NOW())', [user, 'Upgrade QA user', `${id}@upgrade.test`, 'synthetic-no-login', 'ADMIN']);
@@ -56,11 +60,11 @@ try {
   const before = new Map();
   for (const table of tables) before.set(table, await digest(table));
   run(process.execPath, [prismaCli, 'migrate', 'deploy', '--config', join(root, 'backend/prisma7.config.ts')]);
-  assert.equal((await client.query('SELECT count(*)::int AS n FROM "_prisma_migrations" WHERE "finished_at" IS NOT NULL')).rows[0].n, 21);
+  assert.equal((await client.query('SELECT count(*)::int AS n FROM "_prisma_migrations" WHERE "finished_at" IS NOT NULL')).rows[0].n, migrationDirectories.length);
   for (const table of tables) assert.deepEqual(await digest(table), before.get(table), `Existing table ${table} changed during upgrade`);
   assert.equal((await client.query('SELECT count(*)::int AS n FROM "JournalCashOwnershipReview"')).rows[0].n, 0);
   assert.equal((await client.query('SELECT count(*)::int AS n FROM "SaleReversalVerification"')).rows[0].n, 0);
-  console.log(`Migration upgrade QA passed on ${name}: 20 → 21 migrations, ${tables.length} existing table counts and content hashes preserved.`);
+  console.log(`Migration upgrade QA passed on ${name}: ${expectedBeforeCount} → ${migrationDirectories.length} migrations, ${tables.length} existing table counts and content hashes preserved.`);
 } finally {
   if (client) await client.end().catch(() => {});
   if (control._connected) await control.end().catch(() => {});

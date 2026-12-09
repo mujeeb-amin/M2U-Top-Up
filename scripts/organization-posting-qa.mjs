@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 
@@ -47,7 +47,8 @@ try {
   assert.equal(ready, true);
   db = new Client({ connectionString: qaUrl.toString() }); await db.connect();
   const migration = await db.query('SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL');
-  assert.equal(migration.rows[0].count, 20);
+  const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+  assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
     const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
@@ -231,7 +232,7 @@ try {
   await managerPage.getByRole('button', { name: 'Sign in' }).click();
   await managerPage.locator('.hero').waitFor();
   await managerPage.locator('aside nav button[title="Approvals"]').click();
-  const approval = managerPage.getByRole('dialog', { name: 'Approvals' }).locator('.panel').filter({ hasText: uiRequest.reference });
+  const approval = managerPage.locator('.approval-workspace').locator('.panel').filter({ hasText: uiRequest.reference });
   await approval.getByText('UI-SIGNED-REGISTER', { exact: false }).waitFor();
   await approval.locator('input[name="reason"]').fill('UI evidence independently verified');
   const decided = managerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes(`/approvals/${uiRequest.id}/approve`));
@@ -314,7 +315,7 @@ try {
   await request('POST', `cash-ownership-reconciliation/${cashPurchaseJournal}/request`, cashOwnerInput, admin, 409);
   await request('POST', `approvals/${cashReview.id}/approve`, { reason: 'Self approval' }, admin, 403);
   await request('GET', `balances?branchId=${branch.id}`, null, admin, 409);
-  const managerApprovals = managerPage.getByRole('dialog', { name: 'Approvals' });
+  const managerApprovals = managerPage.locator('.approval-workspace');
   await managerApprovals.locator('button[aria-label="Cancel"]').click();
   await managerPage.locator('aside nav button[title="Approvals"]').click();
   const cashApproval = managerApprovals.locator('.panel').filter({ hasText: cashReview.reference });
@@ -381,7 +382,7 @@ try {
     if (restore.status !== 0) throw Error(`Isolated restore verification failed: ${restore.stderr}`);
     console.log(restore.stdout.trim());
   }
-  console.log(`Organization posting QA passed on isolated ${name}: 20 migrations, explicit scope, approval, legacy attribution, scoped trial/profit and agency statements, cash ownership review, cross-branch clearing and reversal, and isolation.`);
+  console.log(`Organization posting QA passed on isolated ${name}: ${migrationCount} migrations, explicit scope, approval, legacy attribution, scoped trial/profit and agency statements, cash ownership review, cross-branch clearing and reversal, and isolation.`);
 
 } finally {
   if (api && api.exitCode === null) api.kill();
