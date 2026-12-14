@@ -1,3 +1,5 @@
+import { qaLogin, qaBrowserLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,9 +16,9 @@ import { chromium } from 'playwright';
 import dotenv from 'dotenv';
 import process from 'node:process';
 import console from 'node:console';
-const fetch = globalThis.fetch;
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+assertQaDatabaseEnvironment(process.env);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { Client } = createRequire(import.meta.url)('pg');
 const source = new URL(process.env.DATABASE_URL);
@@ -25,7 +27,7 @@ const maintenanceUrl = new URL(source); maintenanceUrl.pathname = '/postgres';
 const qaUrl = new URL(source); qaUrl.pathname = `/${name}`;
 const email = `admin-${randomUUID().slice(0, 8)}@stock-qa.test`;
 const password = `${randomBytes(22).toString('hex')}Qa!`;
-const env = { ...process.env, DATABASE_URL: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4015', FRONTEND_ORIGIN: 'http://127.0.0.1:5182', TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex') };
+const env = { ...process.env, DATABASE_URL: qaUrl.toString(), DATABASE_URL_UNPOOLED: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4015', FRONTEND_ORIGIN: 'http://127.0.0.1:5182', EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex') };
 const run = (command, args) => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed: ${result.status}`);
@@ -41,7 +43,7 @@ try {
   const base = 'http://127.0.0.1:4015/api/v1';
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
+    try { if ((await qaFetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
     if (api.exitCode !== null) throw Error('Isolated API exited during startup');
     await delay(100);
   }
@@ -51,20 +53,20 @@ try {
   const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
   assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
-    const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await qaFetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
     return data;
   };
-  const admin = (await request('POST', 'login', { email, password })).token;
+  const admin = (await qaLogin(base, email, password)).token;
 
   const tag = randomUUID().slice(0, 8);
   const managerPassword = `${tag}Manager!123`;
   const managerUser = await request('POST', 'users', { name: 'Policy manager', email: `${tag}@manager.test`, password: managerPassword, role: 'MANAGER' }, admin, 201);
-  const manager = (await request('POST', 'login', { email: managerUser.email, password: managerPassword })).token;
+  const manager = (await qaLogin(base, managerUser.email, managerPassword)).token;
   const accountantPassword = `${tag}Accountant!123`;
   const accountantUser = await request('POST', 'users', { name: 'Policy accountant', email: `${tag}@accountant.test`, password: accountantPassword, role: 'ACCOUNTANT' }, admin, 201);
-  const accountant = (await request('POST', 'login', { email: accountantUser.email, password: accountantPassword })).token;
+  const accountant = (await qaLogin(base, accountantUser.email, accountantPassword)).token;
   const policy = (kind, currency = 'AFN') => ({ kind, currency, enabled: true, threshold: '100.25', approverRoles: ['MANAGER'], password, reason: 'Synthetic configurable policy' });
   const readPolicy = (kind, currency = 'AFN') => request('GET', `approval-policy?kind=${kind}&currency=${currency}`, null, admin);
   await request('PUT', 'approval-policy', { enabled: true, threshold: '50', approverRoles: ['MANAGER'], password, reason: 'QA inherited default' }, admin);
@@ -129,7 +131,7 @@ try {
   // Actual browser form submission against this isolated API.
   vite = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5182', '--strictPort'], { cwd: join(root, 'frontend'), env: { ...env, VITE_API_BASE_URL: base }, stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
-    try { if ((await fetch('http://127.0.0.1:5182')).ok) break; } catch { /* Waiting for the isolated web server. */ }
+    try { if ((await qaFetch('http://127.0.0.1:5182')).ok) break; } catch { /* Waiting for the isolated web server. */ }
     if (vite.exitCode !== null) throw Error('QA web server exited');
     await delay(100);
   }
@@ -142,9 +144,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await page.goto('http://127.0.0.1:5182');
-    await page.locator('input[name="email"]').fill(email);
-    await page.locator('input[name="password"]').fill(password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await qaBrowserLogin(page, email, password);
     await page.locator('.hero').waitFor();
     await page.locator('aside nav button[title="Approval Settings"]').click();
     await page.getByRole('heading', { name: 'Approval Settings', exact: true }).waitFor();
@@ -200,9 +200,7 @@ try {
     assert.equal(await page.getByRole('dialog', { name: 'Approvals', exact: true }).count(), 0, 'leaving settings does not open approvals');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.locator('input[name="email"]').waitFor();
-    await page.locator('input[name="email"]').fill(managerUser.email);
-    await page.locator('input[name="password"]').fill(managerPassword);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await qaBrowserLogin(page, managerUser.email, managerPassword);
     await page.locator('.hero').waitFor();
     assert.equal(await page.locator('aside nav button[title="Approval Settings"]').count(), 0);
     assert.deepEqual(errors, []);

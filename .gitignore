@@ -15,6 +15,11 @@ backend/data/backups/
 .override-repro/
 qa-artifacts/
 qa-screenshots/
+files/
+manifest.json
+Apply-Patch.ps1
+.security-qa-pg/
+.security-qa-backup-*/
 
 # Archives and database backups
 *.zip

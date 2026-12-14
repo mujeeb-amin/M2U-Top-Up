@@ -27,11 +27,11 @@ export type AggregateUser = {
 }
 
 export type UserAvgAggregateOutputType = {
-  totpLastStep: number | null
+  legacyTotpLastStep: number | null
 }
 
 export type UserSumAggregateOutputType = {
-  totpLastStep: bigint | null
+  legacyTotpLastStep: bigint | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -39,6 +39,7 @@ export type UserMinAggregateOutputType = {
   name: string | null
   email: string | null
   phone: string | null
+  emailVerifiedAt: Date | null
   registrationStatus: string | null
   passwordHash: string | null
   role: string | null
@@ -46,10 +47,10 @@ export type UserMinAggregateOutputType = {
   active: boolean | null
   branchId: string | null
   agencyId: string | null
-  totpSecret: string | null
-  totpPendingSecret: string | null
-  totpPendingAt: Date | null
-  totpLastStep: bigint | null
+  legacyTotpSecret: string | null
+  legacyTotpPendingSecret: string | null
+  legacyTotpPendingAt: Date | null
+  legacyTotpLastStep: bigint | null
   employeeId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -60,6 +61,7 @@ export type UserMaxAggregateOutputType = {
   name: string | null
   email: string | null
   phone: string | null
+  emailVerifiedAt: Date | null
   registrationStatus: string | null
   passwordHash: string | null
   role: string | null
@@ -67,10 +69,10 @@ export type UserMaxAggregateOutputType = {
   active: boolean | null
   branchId: string | null
   agencyId: string | null
-  totpSecret: string | null
-  totpPendingSecret: string | null
-  totpPendingAt: Date | null
-  totpLastStep: bigint | null
+  legacyTotpSecret: string | null
+  legacyTotpPendingSecret: string | null
+  legacyTotpPendingAt: Date | null
+  legacyTotpLastStep: bigint | null
   employeeId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -81,6 +83,7 @@ export type UserCountAggregateOutputType = {
   name: number
   email: number
   phone: number
+  emailVerifiedAt: number
   registrationStatus: number
   passwordHash: number
   role: number
@@ -89,11 +92,11 @@ export type UserCountAggregateOutputType = {
   active: number
   branchId: number
   agencyId: number
-  totpSecret: number
-  totpPendingSecret: number
-  totpPendingAt: number
-  totpLastStep: number
-  totpRecoveryHashes: number
+  legacyTotpSecret: number
+  legacyTotpPendingSecret: number
+  legacyTotpPendingAt: number
+  legacyTotpLastStep: number
+  legacyTotpRecoveryHashes: number
   employeeId: number
   createdAt: number
   updatedAt: number
@@ -102,11 +105,11 @@ export type UserCountAggregateOutputType = {
 
 
 export type UserAvgAggregateInputType = {
-  totpLastStep?: true
+  legacyTotpLastStep?: true
 }
 
 export type UserSumAggregateInputType = {
-  totpLastStep?: true
+  legacyTotpLastStep?: true
 }
 
 export type UserMinAggregateInputType = {
@@ -114,6 +117,7 @@ export type UserMinAggregateInputType = {
   name?: true
   email?: true
   phone?: true
+  emailVerifiedAt?: true
   registrationStatus?: true
   passwordHash?: true
   role?: true
@@ -121,10 +125,10 @@ export type UserMinAggregateInputType = {
   active?: true
   branchId?: true
   agencyId?: true
-  totpSecret?: true
-  totpPendingSecret?: true
-  totpPendingAt?: true
-  totpLastStep?: true
+  legacyTotpSecret?: true
+  legacyTotpPendingSecret?: true
+  legacyTotpPendingAt?: true
+  legacyTotpLastStep?: true
   employeeId?: true
   createdAt?: true
   updatedAt?: true
@@ -135,6 +139,7 @@ export type UserMaxAggregateInputType = {
   name?: true
   email?: true
   phone?: true
+  emailVerifiedAt?: true
   registrationStatus?: true
   passwordHash?: true
   role?: true
@@ -142,10 +147,10 @@ export type UserMaxAggregateInputType = {
   active?: true
   branchId?: true
   agencyId?: true
-  totpSecret?: true
-  totpPendingSecret?: true
-  totpPendingAt?: true
-  totpLastStep?: true
+  legacyTotpSecret?: true
+  legacyTotpPendingSecret?: true
+  legacyTotpPendingAt?: true
+  legacyTotpLastStep?: true
   employeeId?: true
   createdAt?: true
   updatedAt?: true
@@ -156,6 +161,7 @@ export type UserCountAggregateInputType = {
   name?: true
   email?: true
   phone?: true
+  emailVerifiedAt?: true
   registrationStatus?: true
   passwordHash?: true
   role?: true
@@ -164,11 +170,11 @@ export type UserCountAggregateInputType = {
   active?: true
   branchId?: true
   agencyId?: true
-  totpSecret?: true
-  totpPendingSecret?: true
-  totpPendingAt?: true
-  totpLastStep?: true
-  totpRecoveryHashes?: true
+  legacyTotpSecret?: true
+  legacyTotpPendingSecret?: true
+  legacyTotpPendingAt?: true
+  legacyTotpLastStep?: true
+  legacyTotpRecoveryHashes?: true
   employeeId?: true
   createdAt?: true
   updatedAt?: true
@@ -266,6 +272,7 @@ export type UserGroupByOutputType = {
   name: string
   email: string
   phone: string | null
+  emailVerifiedAt: Date | null
   registrationStatus: string
   passwordHash: string
   role: string
@@ -274,11 +281,11 @@ export type UserGroupByOutputType = {
   active: boolean
   branchId: string | null
   agencyId: string | null
-  totpSecret: string | null
-  totpPendingSecret: string | null
-  totpPendingAt: Date | null
-  totpLastStep: bigint
-  totpRecoveryHashes: string[]
+  legacyTotpSecret: string | null
+  legacyTotpPendingSecret: string | null
+  legacyTotpPendingAt: Date | null
+  legacyTotpLastStep: bigint
+  legacyTotpRecoveryHashes: string[]
   employeeId: string | null
   createdAt: Date
   updatedAt: Date
@@ -312,6 +319,7 @@ export type UserWhereInput = {
   name?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
   phone?: Prisma.StringNullableFilter<"User"> | string | null
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
@@ -320,11 +328,11 @@ export type UserWhereInput = {
   active?: Prisma.BoolFilter<"User"> | boolean
   branchId?: Prisma.StringNullableFilter<"User"> | string | null
   agencyId?: Prisma.StringNullableFilter<"User"> | string | null
-  totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
-  totpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
-  totpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
+  legacyTotpSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
   employeeId?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -342,6 +350,7 @@ export type UserOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -350,11 +359,11 @@ export type UserOrderByWithRelationInput = {
   active?: Prisma.SortOrder
   branchId?: Prisma.SortOrderInput | Prisma.SortOrder
   agencyId?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpPendingSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpPendingAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpLastStep?: Prisma.SortOrder
-  totpRecoveryHashes?: Prisma.SortOrder
+  legacyTotpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpPendingSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpPendingAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
+  legacyTotpRecoveryHashes?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -375,6 +384,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   name?: Prisma.StringFilter<"User"> | string
   phone?: Prisma.StringNullableFilter<"User"> | string | null
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
@@ -383,11 +393,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   active?: Prisma.BoolFilter<"User"> | boolean
   branchId?: Prisma.StringNullableFilter<"User"> | string | null
   agencyId?: Prisma.StringNullableFilter<"User"> | string | null
-  totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
-  totpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
-  totpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
+  legacyTotpSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
   employeeId?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -405,6 +415,7 @@ export type UserOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -413,11 +424,11 @@ export type UserOrderByWithAggregationInput = {
   active?: Prisma.SortOrder
   branchId?: Prisma.SortOrderInput | Prisma.SortOrder
   agencyId?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpPendingSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpPendingAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  totpLastStep?: Prisma.SortOrder
-  totpRecoveryHashes?: Prisma.SortOrder
+  legacyTotpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpPendingSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpPendingAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
+  legacyTotpRecoveryHashes?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -436,6 +447,7 @@ export type UserScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   phone?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   registrationStatus?: Prisma.StringWithAggregatesFilter<"User"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   role?: Prisma.StringWithAggregatesFilter<"User"> | string
@@ -444,11 +456,11 @@ export type UserScalarWhereWithAggregatesInput = {
   active?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   branchId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   agencyId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
-  totpSecret?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
-  totpPendingSecret?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
-  totpPendingAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
-  totpLastStep?: Prisma.BigIntWithAggregatesFilter<"User"> | bigint | number
-  totpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
+  legacyTotpSecret?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  legacyTotpPendingSecret?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  legacyTotpPendingAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntWithAggregatesFilter<"User"> | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
   employeeId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -459,17 +471,18 @@ export type UserCreateInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -486,6 +499,7 @@ export type UserUncheckedCreateInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -494,11 +508,11 @@ export type UserUncheckedCreateInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -513,17 +527,18 @@ export type UserUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -540,6 +555,7 @@ export type UserUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -548,11 +564,11 @@ export type UserUncheckedUpdateInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -567,6 +583,7 @@ export type UserCreateManyInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -575,11 +592,11 @@ export type UserCreateManyInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -590,17 +607,18 @@ export type UserUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -610,6 +628,7 @@ export type UserUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -618,11 +637,11 @@ export type UserUncheckedUpdateManyInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -651,6 +670,7 @@ export type UserCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -659,18 +679,18 @@ export type UserCountOrderByAggregateInput = {
   active?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
   agencyId?: Prisma.SortOrder
-  totpSecret?: Prisma.SortOrder
-  totpPendingSecret?: Prisma.SortOrder
-  totpPendingAt?: Prisma.SortOrder
-  totpLastStep?: Prisma.SortOrder
-  totpRecoveryHashes?: Prisma.SortOrder
+  legacyTotpSecret?: Prisma.SortOrder
+  legacyTotpPendingSecret?: Prisma.SortOrder
+  legacyTotpPendingAt?: Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
+  legacyTotpRecoveryHashes?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
-  totpLastStep?: Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -678,6 +698,7 @@ export type UserMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -685,10 +706,10 @@ export type UserMaxOrderByAggregateInput = {
   active?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
   agencyId?: Prisma.SortOrder
-  totpSecret?: Prisma.SortOrder
-  totpPendingSecret?: Prisma.SortOrder
-  totpPendingAt?: Prisma.SortOrder
-  totpLastStep?: Prisma.SortOrder
+  legacyTotpSecret?: Prisma.SortOrder
+  legacyTotpPendingSecret?: Prisma.SortOrder
+  legacyTotpPendingAt?: Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -699,6 +720,7 @@ export type UserMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   registrationStatus?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -706,17 +728,17 @@ export type UserMinOrderByAggregateInput = {
   active?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
   agencyId?: Prisma.SortOrder
-  totpSecret?: Prisma.SortOrder
-  totpPendingSecret?: Prisma.SortOrder
-  totpPendingAt?: Prisma.SortOrder
-  totpLastStep?: Prisma.SortOrder
+  legacyTotpSecret?: Prisma.SortOrder
+  legacyTotpPendingSecret?: Prisma.SortOrder
+  legacyTotpPendingAt?: Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
-  totpLastStep?: Prisma.SortOrder
+  legacyTotpLastStep?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -770,17 +792,17 @@ export type UserCreatepermissionsInput = {
   set: string[]
 }
 
-export type UserCreatetotpRecoveryHashesInput = {
+export type UserCreatelegacyTotpRecoveryHashesInput = {
   set: string[]
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type UserUpdatepermissionsInput = {
   set?: string[]
   push?: string | string[]
-}
-
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
 }
 
 export type BigIntFieldUpdateOperationsInput = {
@@ -791,7 +813,7 @@ export type BigIntFieldUpdateOperationsInput = {
   divide?: bigint | number
 }
 
-export type UserUpdatetotpRecoveryHashesInput = {
+export type UserUpdatelegacyTotpRecoveryHashesInput = {
   set?: string[]
   push?: string | string[]
 }
@@ -941,17 +963,18 @@ export type UserCreateWithoutBranchInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   employee?: Prisma.EmployeeCreateNestedOneWithoutUsersInput
@@ -967,6 +990,7 @@ export type UserUncheckedCreateWithoutBranchInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -974,11 +998,11 @@ export type UserUncheckedCreateWithoutBranchInput = {
   permissionsConfigured?: boolean
   active?: boolean
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1022,6 +1046,7 @@ export type UserScalarWhereInput = {
   name?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
   phone?: Prisma.StringNullableFilter<"User"> | string | null
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   registrationStatus?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.StringFilter<"User"> | string
@@ -1030,11 +1055,11 @@ export type UserScalarWhereInput = {
   active?: Prisma.BoolFilter<"User"> | boolean
   branchId?: Prisma.StringNullableFilter<"User"> | string | null
   agencyId?: Prisma.StringNullableFilter<"User"> | string | null
-  totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
-  totpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
-  totpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
-  totpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
+  legacyTotpSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingSecret?: Prisma.StringNullableFilter<"User"> | string | null
+  legacyTotpPendingAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFilter<"User"> | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.StringNullableListFilter<"User">
   employeeId?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -1045,17 +1070,18 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1071,6 +1097,7 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1079,11 +1106,11 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1113,17 +1140,18 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1139,6 +1167,7 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1147,11 +1176,11 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1165,17 +1194,18 @@ export type UserCreateWithoutSessionsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1191,6 +1221,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1199,11 +1230,11 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1233,17 +1264,18 @@ export type UserUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1259,6 +1291,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1267,11 +1300,11 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1285,17 +1318,18 @@ export type UserCreateWithoutAgencyInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1311,6 +1345,7 @@ export type UserUncheckedCreateWithoutAgencyInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1318,11 +1353,11 @@ export type UserUncheckedCreateWithoutAgencyInput = {
   permissionsConfigured?: boolean
   active?: boolean
   branchId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1363,17 +1398,18 @@ export type UserCreateWithoutSaleReversalRequestsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1389,6 +1425,7 @@ export type UserUncheckedCreateWithoutSaleReversalRequestsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1397,11 +1434,11 @@ export type UserUncheckedCreateWithoutSaleReversalRequestsInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1420,17 +1457,18 @@ export type UserCreateWithoutSaleReversalVerificationsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1446,6 +1484,7 @@ export type UserUncheckedCreateWithoutSaleReversalVerificationsInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1454,11 +1493,11 @@ export type UserUncheckedCreateWithoutSaleReversalVerificationsInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1488,17 +1527,18 @@ export type UserUpdateWithoutSaleReversalRequestsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1514,6 +1554,7 @@ export type UserUncheckedUpdateWithoutSaleReversalRequestsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1522,11 +1563,11 @@ export type UserUncheckedUpdateWithoutSaleReversalRequestsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1551,17 +1592,18 @@ export type UserUpdateWithoutSaleReversalVerificationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1577,6 +1619,7 @@ export type UserUncheckedUpdateWithoutSaleReversalVerificationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1585,11 +1628,11 @@ export type UserUncheckedUpdateWithoutSaleReversalVerificationsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1603,17 +1646,18 @@ export type UserCreateWithoutEmployeeInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
   permissions?: Prisma.UserCreatepermissionsInput | string[]
   permissionsConfigured?: boolean
   active?: boolean
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
@@ -1629,6 +1673,7 @@ export type UserUncheckedCreateWithoutEmployeeInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1637,11 +1682,11 @@ export type UserUncheckedCreateWithoutEmployeeInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -1681,6 +1726,7 @@ export type UserCreateManyBranchInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1688,11 +1734,11 @@ export type UserCreateManyBranchInput = {
   permissionsConfigured?: boolean
   active?: boolean
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1703,17 +1749,18 @@ export type UserUpdateWithoutBranchInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   employee?: Prisma.EmployeeUpdateOneWithoutUsersNestedInput
@@ -1729,6 +1776,7 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1736,11 +1784,11 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1755,6 +1803,7 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1762,11 +1811,11 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1777,6 +1826,7 @@ export type UserCreateManyAgencyInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1784,11 +1834,11 @@ export type UserCreateManyAgencyInput = {
   permissionsConfigured?: boolean
   active?: boolean
   branchId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1799,17 +1849,18 @@ export type UserUpdateWithoutAgencyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1825,6 +1876,7 @@ export type UserUncheckedUpdateWithoutAgencyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1832,11 +1884,11 @@ export type UserUncheckedUpdateWithoutAgencyInput = {
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1851,6 +1903,7 @@ export type UserUncheckedUpdateManyWithoutAgencyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1858,11 +1911,11 @@ export type UserUncheckedUpdateManyWithoutAgencyInput = {
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1873,6 +1926,7 @@ export type UserCreateManyEmployeeInput = {
   name: string
   email: string
   phone?: string | null
+  emailVerifiedAt?: Date | string | null
   registrationStatus?: string
   passwordHash: string
   role?: string
@@ -1881,11 +1935,11 @@ export type UserCreateManyEmployeeInput = {
   active?: boolean
   branchId?: string | null
   agencyId?: string | null
-  totpSecret?: string | null
-  totpPendingSecret?: string | null
-  totpPendingAt?: Date | string | null
-  totpLastStep?: bigint | number
-  totpRecoveryHashes?: Prisma.UserCreatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: string | null
+  legacyTotpPendingSecret?: string | null
+  legacyTotpPendingAt?: Date | string | null
+  legacyTotpLastStep?: bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserCreatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1895,17 +1949,18 @@ export type UserUpdateWithoutEmployeeInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   permissions?: Prisma.UserUpdatepermissionsInput | string[]
   permissionsConfigured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
@@ -1921,6 +1976,7 @@ export type UserUncheckedUpdateWithoutEmployeeInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1929,11 +1985,11 @@ export type UserUncheckedUpdateWithoutEmployeeInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -1947,6 +2003,7 @@ export type UserUncheckedUpdateManyWithoutEmployeeInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   registrationStatus?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1955,11 +2012,11 @@ export type UserUncheckedUpdateManyWithoutEmployeeInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agencyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  totpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  totpRecoveryHashes?: Prisma.UserUpdatetotpRecoveryHashesInput | string[]
+  legacyTotpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyTotpPendingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  legacyTotpLastStep?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  legacyTotpRecoveryHashes?: Prisma.UserUpdatelegacyTotpRecoveryHashesInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2018,6 +2075,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   name?: boolean
   email?: boolean
   phone?: boolean
+  emailVerifiedAt?: boolean
   registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
@@ -2026,11 +2084,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   active?: boolean
   branchId?: boolean
   agencyId?: boolean
-  totpSecret?: boolean
-  totpPendingSecret?: boolean
-  totpPendingAt?: boolean
-  totpLastStep?: boolean
-  totpRecoveryHashes?: boolean
+  legacyTotpSecret?: boolean
+  legacyTotpPendingSecret?: boolean
+  legacyTotpPendingAt?: boolean
+  legacyTotpLastStep?: boolean
+  legacyTotpRecoveryHashes?: boolean
   employeeId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -2049,6 +2107,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   email?: boolean
   phone?: boolean
+  emailVerifiedAt?: boolean
   registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
@@ -2057,11 +2116,11 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   active?: boolean
   branchId?: boolean
   agencyId?: boolean
-  totpSecret?: boolean
-  totpPendingSecret?: boolean
-  totpPendingAt?: boolean
-  totpLastStep?: boolean
-  totpRecoveryHashes?: boolean
+  legacyTotpSecret?: boolean
+  legacyTotpPendingSecret?: boolean
+  legacyTotpPendingAt?: boolean
+  legacyTotpLastStep?: boolean
+  legacyTotpRecoveryHashes?: boolean
   employeeId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -2075,6 +2134,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   email?: boolean
   phone?: boolean
+  emailVerifiedAt?: boolean
   registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
@@ -2083,11 +2143,11 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   active?: boolean
   branchId?: boolean
   agencyId?: boolean
-  totpSecret?: boolean
-  totpPendingSecret?: boolean
-  totpPendingAt?: boolean
-  totpLastStep?: boolean
-  totpRecoveryHashes?: boolean
+  legacyTotpSecret?: boolean
+  legacyTotpPendingSecret?: boolean
+  legacyTotpPendingAt?: boolean
+  legacyTotpLastStep?: boolean
+  legacyTotpRecoveryHashes?: boolean
   employeeId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -2101,6 +2161,7 @@ export type UserSelectScalar = {
   name?: boolean
   email?: boolean
   phone?: boolean
+  emailVerifiedAt?: boolean
   registrationStatus?: boolean
   passwordHash?: boolean
   role?: boolean
@@ -2109,17 +2170,17 @@ export type UserSelectScalar = {
   active?: boolean
   branchId?: boolean
   agencyId?: boolean
-  totpSecret?: boolean
-  totpPendingSecret?: boolean
-  totpPendingAt?: boolean
-  totpLastStep?: boolean
-  totpRecoveryHashes?: boolean
+  legacyTotpSecret?: boolean
+  legacyTotpPendingSecret?: boolean
+  legacyTotpPendingAt?: boolean
+  legacyTotpLastStep?: boolean
+  legacyTotpRecoveryHashes?: boolean
   employeeId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "phone" | "registrationStatus" | "passwordHash" | "role" | "permissions" | "permissionsConfigured" | "active" | "branchId" | "agencyId" | "totpSecret" | "totpPendingSecret" | "totpPendingAt" | "totpLastStep" | "totpRecoveryHashes" | "employeeId" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "phone" | "emailVerifiedAt" | "registrationStatus" | "passwordHash" | "role" | "permissions" | "permissionsConfigured" | "active" | "branchId" | "agencyId" | "legacyTotpSecret" | "legacyTotpPendingSecret" | "legacyTotpPendingAt" | "legacyTotpLastStep" | "legacyTotpRecoveryHashes" | "employeeId" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.User$branchArgs<ExtArgs>
   employee?: boolean | Prisma.User$employeeArgs<ExtArgs>
@@ -2157,6 +2218,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     name: string
     email: string
     phone: string | null
+    emailVerifiedAt: Date | null
     registrationStatus: string
     passwordHash: string
     role: string
@@ -2165,11 +2227,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     active: boolean
     branchId: string | null
     agencyId: string | null
-    totpSecret: string | null
-    totpPendingSecret: string | null
-    totpPendingAt: Date | null
-    totpLastStep: bigint
-    totpRecoveryHashes: string[]
+    legacyTotpSecret: string | null
+    legacyTotpPendingSecret: string | null
+    legacyTotpPendingAt: Date | null
+    legacyTotpLastStep: bigint
+    legacyTotpRecoveryHashes: string[]
     employeeId: string | null
     createdAt: Date
     updatedAt: Date
@@ -2607,6 +2669,7 @@ export interface UserFieldRefs {
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly phone: Prisma.FieldRef<"User", 'String'>
+  readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly registrationStatus: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly role: Prisma.FieldRef<"User", 'String'>
@@ -2615,11 +2678,11 @@ export interface UserFieldRefs {
   readonly active: Prisma.FieldRef<"User", 'Boolean'>
   readonly branchId: Prisma.FieldRef<"User", 'String'>
   readonly agencyId: Prisma.FieldRef<"User", 'String'>
-  readonly totpSecret: Prisma.FieldRef<"User", 'String'>
-  readonly totpPendingSecret: Prisma.FieldRef<"User", 'String'>
-  readonly totpPendingAt: Prisma.FieldRef<"User", 'DateTime'>
-  readonly totpLastStep: Prisma.FieldRef<"User", 'BigInt'>
-  readonly totpRecoveryHashes: Prisma.FieldRef<"User", 'String[]'>
+  readonly legacyTotpSecret: Prisma.FieldRef<"User", 'String'>
+  readonly legacyTotpPendingSecret: Prisma.FieldRef<"User", 'String'>
+  readonly legacyTotpPendingAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly legacyTotpLastStep: Prisma.FieldRef<"User", 'BigInt'>
+  readonly legacyTotpRecoveryHashes: Prisma.FieldRef<"User", 'String[]'>
   readonly employeeId: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>

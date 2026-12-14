@@ -36,7 +36,7 @@ await page.route('**/api/v1/**', async (route) => {
   if (path === 'login') {
     body = {
       token: 'a'.repeat(64),
-      user: { id: 'search-qa-admin', name: 'Search QA', role: 'ADMIN', totpEnabled: false },
+      user: { id: 'search-qa-admin', name: 'Search QA', role: 'ADMIN', emailVerified: true },
     };
   } else if (path === 'services') body = { postgres: true };
   else if (path === 'dashboard') {

@@ -1,3 +1,5 @@
+import { qaLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -9,7 +11,7 @@ import process from 'node:process';
 import console from 'node:console';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
-const fetch = globalThis.fetch;
+assertQaDatabaseEnvironment(process.env);
 const source = new URL(process.env.DATABASE_URL ?? '');
 if (!['localhost', '127.0.0.1', '::1'].includes(source.hostname)) throw Error('QA only permits an isolated database on local PostgreSQL; Neon and remote hosts are refused.');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -19,7 +21,7 @@ const maintenanceUrl = new URL(source); maintenanceUrl.pathname = '/postgres';
 const qaUrl = new URL(source); qaUrl.pathname = `/${name}`;
 const email = `notice-${randomUUID().slice(0, 8)}@notification-qa.test`;
 const password = `${randomBytes(22).toString('hex')}Qa!`;
-const env = { ...process.env, DATABASE_URL: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4016', TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex') };
+const env = { ...process.env, DATABASE_URL: qaUrl.toString(), DATABASE_URL_UNPOOLED: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4016', EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex') };
 const run = (command, args) => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed: ${result.status}`);
@@ -35,17 +37,17 @@ try {
   const base = 'http://127.0.0.1:4016/api/v1';
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting. */ }
+    try { if ((await qaFetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting. */ }
     if (api.exitCode !== null) throw Error('Isolated notification API exited during startup');
     await delay(100);
   }
   assert.equal(ready, true);
   db = new Client({ connectionString: qaUrl.toString() }); await db.connect();
-  const admin = await (await fetch(`${base}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })).json();
+  const admin = await qaLogin(base, email, password);
   assert.ok(admin.token);
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` };
   const request = async (method, path, body, expected = 200) => {
-    const response = await fetch(`${base}/${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await qaFetch(`${base}/${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
     return data;
@@ -96,9 +98,9 @@ try {
   // A branch-assigned account only sees its branch's scoped records.
   const branchEmail = `branch-${tag}@qa.test`, branchPassword = `${tag}Branch!123`;
   await request('POST', 'users', { name: 'Branch QA', email: branchEmail, password: branchPassword, role: 'BRANCH_MANAGER', branchId: secondBranch }, 201);
-  const branchLogin = await (await fetch(`${base}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: branchEmail, password: branchPassword }) })).json();
+  const branchLogin = await qaLogin(base, branchEmail, branchPassword);
   assert.ok(branchLogin.token);
-  const branchEvents = await (await fetch(`${base}/notifications`, { headers: { Authorization: `Bearer ${branchLogin.token}` } })).json();
+  const branchEvents = await (await qaFetch(`${base}/notifications`, { headers: { Authorization: `Bearer ${branchLogin.token}` } })).json();
   assert.ok(branchEvents.rows.some((row) => row.id === `failedTransaction:${saleFailed}`));
   assert.ok(!branchEvents.rows.some((row) => row.id === `failedTransaction:${saleOtherBranch}`), 'Other branch failed sale must not leak');
   assert.ok(branchEvents.rows.some((row) => row.id === `lowStock:${network}`));

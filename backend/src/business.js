@@ -9,8 +9,9 @@ import {
   createHash,
 } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { createReadStream } from 'node:fs';
 import { Client as PgClient } from 'pg';
-import { access, mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
+import { access, chmod, lstat, mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { json, Router } from 'express';
 import packageJson from '../../package.json' with { type: 'json' };
@@ -40,14 +41,16 @@ import { approveFx } from './fx.js';
 import { registerNotificationRoutes } from './notifications.js';
 import { registerPeriodRoutes } from './periods.js';
 import {
-  consumeFactor,
-  createRecoveryCodes,
-  decryptSecret,
-  encodeBase32,
-  encryptSecret,
-  matchingStep,
-  recoveryHash,
-} from './totp.js';
+  emailOtpHmac,
+  emailOtpMatches,
+  generateEmailOtp,
+  sendEmailOtp,
+  normalizeEmail,
+} from './email-otp.js';
+import {
+  authStateFingerprint, packOtpProof, unpackOtpProof, challengeUsable,
+  legacyMigrationRequired, loginPurposes, changePurposes, OTP_LIFETIME_MS, CHALLENGE_LIFETIME_MS,
+} from './auth-state.js';
 import { prisma as db } from './infrastructure/database/prisma.js';
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 export function passwordHash(v) {
@@ -79,6 +82,7 @@ const safeUser = (u) => ({
   id: u.id,
   name: u.name,
   email: u.email,
+  phone: u.phone ?? '',
   role: u.role,
   permissions: u.permissions ?? [],
   permissionsConfigured: Boolean(u.permissionsConfigured),
@@ -86,7 +90,7 @@ const safeUser = (u) => ({
   agencyId: u.agencyId ?? null,
   employeeId: u.employeeId ?? null,
   active: u.active !== false,
-  totpEnabled: Boolean(u.totpSecret),
+  emailVerified: Boolean(u.emailVerifiedAt),
 });
 const permissionKeys = new Set([
   'sales', 'purchases', 'approvals', 'stocks', 'transfers',
@@ -103,11 +107,11 @@ const userPermissions = (value) => {
 };
 const canReadModule = (user, roles, permission) =>
   roles.includes(user.role) || hasModulePermission(user, permission);
-const backupFolder = () => resolve(
-  import.meta.dirname,
-  '..',
-  process.env.BACKUP_DIR || 'data/backups',
-);
+const backupFolder = () => {
+  if (process.env.NODE_ENV === 'production' && !process.env.BACKUP_DIR)
+    fail('Private BACKUP_DIR must be configured', 503);
+  return resolve(import.meta.dirname, '..', process.env.BACKUP_DIR || 'data/backups');
+};
 const backupIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let databaseBackupInProgress = false;
 function backupEnvironment() {
@@ -202,7 +206,7 @@ async function listDatabaseBackups() {
   const rows = await Promise.all(names
     .filter((name) => name.endsWith('.dump') && backupIdPattern.test(name.slice(0, -5)))
     .map(async (name) => {
-      const info = await stat(join(backupFolder(), name));
+      const info = await lstat(join(backupFolder(), name));
       if (!info.isFile()) return null;
       return {
         id: name.slice(0, -5),
@@ -218,8 +222,10 @@ async function createDatabaseBackup() {
   const destination = join(directory, `${id}.dump`);
   const temporary = join(directory, `.${id}.tmp`);
   await mkdir(directory, { recursive: true, mode: 0o700 });
+  if (!(await lstat(directory)).isDirectory()) fail('Backup directory is not a private directory', 503);
   try {
     await runPgDump(temporary);
+    if (process.platform !== 'win32') await chmod(temporary, 0o600);
     await rename(temporary, destination);
     const info = await stat(destination);
     return { id, createdAt: info.mtime.toISOString(), sizeBytes: info.size };
@@ -241,7 +247,7 @@ async function restoreIntoNewDatabase(id, targetDatabase) {
     fail('Restore target must be a new isolated database', 400);
   const archive = join(backupFolder(), `${id}.dump`);
   let info;
-  try { info = await stat(archive); } catch (error) { if (error.code === 'ENOENT') fail('Backup not found', 404); throw error; }
+  try { info = await lstat(archive); } catch (error) { if (error.code === 'ENOENT') fail('Backup not found', 404); throw error; }
   if (!info.isFile()) fail('Backup not found', 404);
   const maintenance = new PgClient({ connectionString: maintenanceConnection().href });
   let created = false;
@@ -272,7 +278,11 @@ async function restoreIntoNewDatabase(id, targetDatabase) {
     if (created) {
       const cleanup = new PgClient({ connectionString: maintenanceConnection().href });
       await cleanup.connect();
-      try { await cleanup.query(`DROP DATABASE "${targetDatabase}" WITH (FORCE)`); } finally { await cleanup.end(); }
+      try {
+        const active = await cleanup.query('SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = $1', [targetDatabase]);
+        if (!active.rows[0]?.count) await cleanup.query(`DROP DATABASE "${targetDatabase}"`);
+        else console.error('Failed restore database retained for manual cleanup.');
+      } finally { await cleanup.end(); }
     }
     console.error('Database restore failed:', error.message);
     fail('Unable to restore this backup into an isolated database.', 500);
@@ -315,6 +325,13 @@ async function validateStockForPosting(t, stock) {
 
 const optionalText = (value) =>
   value === undefined || value === null || value === '' ? '' : str(value);
+const phoneText = (value, required = false) => {
+  if ((value === undefined || value === null || value === '') && !required) return '';
+  const phone = str(value, 32);
+  const digits = phone.replace(/\D/g, '');
+  if (!/^\+?[0-9](?:[0-9\s().-]*[0-9])?$/.test(phone) || digits.length < 7 || digits.length > 15) fail('Invalid phone number');
+  return phone;
+};
 const activeFlag = (value) => {
   if (value === undefined || value === true || value === 'true') return true;
   if (value === false || value === 'false') return false;
@@ -494,20 +511,11 @@ function passwordInput(value, minimum) {
   return value;
 }
 
-async function reauthenticateSettings(t, actor, credentials, requireFactor) {
+async function reauthenticateSettings(t, actor, credentials, requireEmailOtp) {
   if (typeof credentials?.password !== 'string' || credentials.password.length > 256 ||
       !verify(credentials.password, actor.passwordHash))
     fail('Reauthentication failed', 403);
-  if (requireFactor && !actor.totpSecret) fail('Enroll in two-factor authentication first', 403);
-  if (actor.totpSecret) {
-    try {
-      if (await consumeFactor(t, actor, credentials.factor) === 'recovery')
-        await audit(t, actor, 'RECOVERY_CODE_USED', actor.id);
-    } catch (error) {
-      if (error.status !== 401) throw error;
-      fail('Reauthentication failed', 403);
-    }
-  }
+  if (requireEmailOtp && !actor.emailVerifiedAt) fail('Verify your email address before changing security settings', 403);
 }
 function redact(path, row, user) {
   if (path === 'sales' && row.status === 'DRAFT')
@@ -548,7 +556,101 @@ async function consumeRateLimit(key, maximum, windowMs) {
   if (!rows[0]?.allowed)
     fail('Too many attempts. Try again later.', 429);
 }
-export function businessRouter() {
+function maskEmail(value) {
+  const [local = '', domain = ''] = value.split('@');
+  const [host = '', ...suffix] = domain.split('.');
+  return `${local.slice(0, 1)}${local.length > 1 ? '***' : '**'}@${host.slice(0, 1)}***${suffix.length ? `.${suffix.join('.')}` : ''}`;
+}
+async function requireChangeSession(t, token, userId) {
+  if (!token) fail('Login required', 401);
+  const session = await t.session.findUnique({ where: { tokenHash: hash(token) } });
+  if (!session || session.userId !== userId || session.expiresAt <= new Date())
+    fail('Session expired', 401);
+  return session;
+}
+const bearerToken = (req) => req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+
+async function startEmailOtp(user, purpose, ip, recipientEmail = user.email, emailSender = sendEmailOtp, options = {}) {
+  const destination = normalizeEmail(recipientEmail);
+  const deliveryAddress = purpose === 'EMAIL_CHANGE_OLD' ? normalizeEmail(user.email) : destination;
+  if (!destination || !deliveryAddress) fail('Invalid email address');
+  if (legacyMigrationRequired(user)) fail('Account requires authorized migration', 403);
+  await consumeRateLimit(`email-otp-send-user:${user.id}`, 10, 15 * 60_000);
+  await consumeRateLimit(`email-otp-send-ip:${ip}`, 30, 15 * 60_000);
+  // The second mailbox is contacted immediately only after successful
+  // consumption of the first mailbox challenge.
+  if (!options.verifiedOld)
+    await consumeRateLimit(`email-otp-cooldown:${user.id}`, 1, 60_000);
+  const challenge = randomBytes(32).toString('hex');
+  const challengeHash = hash(challenge);
+  const now = new Date();
+  const rowAndCode = await tx(async (t) => {
+    const current = await t.user.findUnique({ where: { id: user.id } });
+    if (!current?.active || current.registrationStatus !== 'APPROVED' || legacyMigrationRequired(current))
+      fail('Invalid credentials', 401);
+    const session = changePurposes.includes(purpose)
+      ? await requireChangeSession(t, options.token, user.id) : null;
+    const state = authStateFingerprint(current, session?.id);
+    if (state !== authStateFingerprint(user, session?.id)) fail('Invalid credentials', 401);
+    if (options.verifiedOld && options.verifiedOld.state !== state) fail('Invalid credentials', 401);
+    let previous = null;
+    if (options.previousHash) {
+      previous = await t.loginChallenge.findUnique({ where: { tokenHash: options.previousHash } });
+      if (!challengeUsable(previous, +now, ip, { resend: true }) ||
+          previous.userId !== current.id || previous.purpose !== purpose ||
+          previous.recipientEmail !== destination || !unpackOtpProof(previous.otpHmac, state))
+        fail('Invalid credentials', 401);
+    }
+    const createdAt = previous?.createdAt ?? options.verifiedOld?.createdAt ?? now;
+    const expiresAt = new Date(Math.min(+now + OTP_LIFETIME_MS, +createdAt + CHALLENGE_LIFETIME_MS));
+    if (expiresAt <= now) fail('Invalid credentials', 401);
+    let code;
+    do {
+      code = generateEmailOtp();
+    } while (previous && emailOtpMatches(unpackOtpProof(previous.otpHmac, state), code, {
+      challengeHash: previous.tokenHash, userId: current.id, recipient: destination, purpose, state,
+    }));
+    const digest = emailOtpHmac({ challengeHash, userId: current.id, recipient: destination, purpose, state, code });
+    const purposes = changePurposes.includes(purpose) ? changePurposes : loginPurposes;
+    await t.loginChallenge.deleteMany({ where: { userId: user.id, purpose: { in: purposes } } });
+    const row = await t.loginChallenge.create({ data: {
+      tokenHash: challengeHash, otpHmac: packOtpProof(state, digest), purpose,
+      sentAt: now, createdAt, recipientEmail: destination, userId: user.id, ip, expiresAt,
+    } });
+    await audit(t, current, changePurposes.includes(purpose) ? 'EMAIL_CHANGE_OTP_REQUESTED' : 'EMAIL_OTP_REQUESTED', purpose);
+    return { row, code };
+  });
+  try {
+    const settings = await db.systemSettings.findUnique({
+      where: { id: 1 },
+      select: { systemName: true, companyName: true, defaultLanguage: true },
+    });
+    await emailSender({
+      to: deliveryAddress, code: rowAndCode.code,
+      language: settings?.defaultLanguage ?? 'en',
+      systemName: settings?.systemName, companyName: settings?.companyName,
+    });
+  } catch {
+    await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
+    await tx((t) => audit(t, user, 'EMAIL_OTP_DELIVERY_FAILED', purpose)).catch(() => {});
+    fail('Unable to send a verification email. Try again later.', 503);
+  }
+  return {
+    challenge, email: maskEmail(deliveryAddress), expiresAt: rowAndCode.row.expiresAt,
+    resendAt: new Date(now.getTime() + 60_000), purpose,
+  };
+}
+function challengeResponse(res, result) {
+  return res.status(202).json({
+    emailOtpRequired: true,
+    challenge: result.challenge,
+    maskedEmail: result.email,
+    expiresAt: result.expiresAt,
+    resendAt: result.resendAt,
+    purpose: result.purpose,
+  });
+}
+export function businessRouter({ sendOtp = sendEmailOtp } = {}) {
   const r = Router();
   r.get('/branding', async (_req, res) => {
     res.json(publicBranding(await readSettings(db)));
@@ -566,10 +668,9 @@ export function businessRouter() {
     const ip = req.ip || 'unknown';
     await consumeRateLimit(`registration:${ip}`, 5, 60 * 60_000);
     const name = str(req.body?.name, 160);
-    const email = str(req.body?.email, 254).toLowerCase();
-    const phone = str(req.body?.phone, 32);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Invalid email address');
-    if (!/^\+?[0-9][0-9\s().-]{5,30}$/.test(phone)) fail('Invalid phone number');
+    const email = normalizeEmail(req.body?.email);
+    const phone = phoneText(req.body?.phone, true);
+    if (!email) fail('Invalid email address');
     const requiresApproval = await tx(async (t) => {
       const policy = await readSecuritySettings(t);
       const status = registrationStatus(policy);
@@ -587,19 +688,19 @@ export function businessRouter() {
     res.status(202).json({ code: requiresApproval ? 'REGISTRATION_PENDING' : 'REGISTRATION_APPROVED' });
   });
   r.post('/login', async (req, res) => {
-    const email = str(req.body.email).toLowerCase(),
+    const email = normalizeEmail(req.body?.email),
       password = req.body?.password;
     const demoMode = isDemoMode();
     const demoAllowedEmail = process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase();
     if (demoMode && (!demoAllowedEmail || email !== demoAllowedEmail))
       fail('Invalid credentials', 401);
-    if (typeof password !== 'string' || password.length > 256)
+    if (!email || typeof password !== 'string' || password.length > 256)
       fail('Invalid credentials', 401);
     const now = Date.now();
     const policy = await readSecuritySettings(db);
     for (const [key, max] of [
       [`ip:${req.ip}`, 100],
-      [`user:${req.ip}:${email}`, policy.loginAttemptLimit],
+      [`user:${email}`, policy.loginAttemptLimit],
     ]) {
       await consumeRateLimit(`login:${key}`, max, 60_000);
     }
@@ -610,106 +711,112 @@ export function businessRouter() {
     if (!u || !u.active || u.registrationStatus !== 'APPROVED' || !verify(password, u.passwordHash))
       fail('Invalid credentials', 401);
     assertAssignment(u);
-    if (u.totpSecret && !req.body?.factor) {
-      const challenge = randomBytes(32).toString('hex');
-      await db.loginChallenge.create({ data: {
-        tokenHash: hash(challenge),
-        userId: u.id,
-        ip: req.ip || 'unknown',
-        expiresAt: new Date(now + 5 * 60_000),
-      } });
-      return res.status(202).json({ twoFactorRequired: true, challenge });
+    if (legacyMigrationRequired(u)) fail('Account requires authorized migration', 403);
+    if (u.role === 'ADMIN' || policy.requireEmailOtp || !u.emailVerifiedAt) {
+      const purpose = u.emailVerifiedAt ? 'LOGIN' : 'VERIFY_EMAIL';
+      return challengeResponse(res, await startEmailOtp(u, purpose, req.ip || 'unknown', u.email, sendOtp));
     }
     const token = randomBytes(32).toString('hex');
     const signedIn = await tx(async (t) => {
-      const current = await t.user.findUnique({ where: { id: u.id } });
-      if (!current?.active || current.registrationStatus !== 'APPROVED' || current.passwordHash !== u.passwordHash)
+      const current = await t.user.findUnique({ where: { id: u.id }, include: assignmentRelations });
+      if (!current?.active || current.registrationStatus !== 'APPROVED' || authStateFingerprint(current) !== authStateFingerprint(u) || !current.emailVerifiedAt)
         fail('Invalid credentials', 401);
-      if (current.totpSecret) {
-        try {
-          const factor = await consumeFactor(t, current, req.body?.factor);
-          if (factor === 'recovery')
-            await audit(t, current, 'RECOVERY_CODE_USED', current.id);
-        } catch (error) {
-          if (error.status === 503) throw error;
-          fail('Invalid credentials', 401);
-        }
-      }
-      const { sessionTimeoutMinutes } = await readSecuritySettings(t);
+      const currentPolicy = await readSecuritySettings(t);
+      if (current.role === 'ADMIN' || currentPolicy.requireEmailOtp || legacyMigrationRequired(current))
+        fail('Sign in again to verify your email', 401);
+      const { sessionTimeoutMinutes } = currentPolicy;
       await t.session.create({
-        data: {
-          tokenHash: hash(token),
-          userId: current.id,
-          createdAt: new Date(now),
-          expiresAt: new Date(now + sessionTimeoutMinutes * 60_000),
-        },
+        data: { tokenHash: hash(token), userId: current.id, createdAt: new Date(now), expiresAt: new Date(now + sessionTimeoutMinutes * 60_000) },
       });
+      await audit(t, current, 'PASSWORD_LOGIN', current.id);
       return current;
     });
     res.json({ token, user: safeUser(signedIn) });
   });
-  r.post('/login/verify-2fa', async (req, res) => {
+  r.post('/login/verify-email-otp', async (req, res) => {
     const challenge = req.body?.challenge;
-    if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge))
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge) || !/^\d{6}$/.test(code))
       fail('Invalid credentials', 401);
-    const now = Date.now();
+    const ip = req.ip || 'unknown';
     const challengeHash = hash(challenge);
+    await consumeRateLimit(`email-otp-verify-ip:${ip}`, 30, 15 * 60_000);
     const pending = await db.loginChallenge.findUnique({ where: { tokenHash: challengeHash } });
-    if (
-      !pending ||
-      pending.expiresAt.getTime() < now ||
-      pending.ip !== (req.ip || 'unknown') ||
-      pending.attempts >= 5
-    ) {
-      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
-      fail('Invalid credentials', 401);
-    }
-    const limitKey = `login:${pending.userId}:${req.ip || 'unknown'}`;
-    await consumeRateLimit(`factor:${limitKey}`, 10, 5 * 60_000);
-    const attempt = await db.loginChallenge.updateMany({
-      where: { tokenHash: challengeHash, expiresAt: { gt: new Date(now) }, attempts: { lt: 5 } },
-      data: { attempts: { increment: 1 } },
-    });
-    if (!attempt.count) {
-      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
-      fail('Invalid credentials', 401);
-    }
+    if (!challengeUsable(pending, Date.now(), ip)) fail('Invalid credentials', 401);
+    await consumeRateLimit(`email-otp-verify-user:${pending.userId}`, 15, 15 * 60_000);
     const token = randomBytes(32).toString('hex');
-    try {
-      const user = await tx(async (t) => {
-        const current = await t.user.findUnique({
-          where: { id: pending.userId },
-          include: assignmentRelations,
-        });
-        if (!current?.active || current.registrationStatus !== 'APPROVED' || !current.totpSecret ||
-            (isDemoMode() && current.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase()))
-          fail('Invalid credentials', 401);
-        assertAssignment(current);
-        const factor = await consumeFactor(t, current, req.body?.factor);
-        if (factor === 'recovery')
-          await audit(t, current, 'RECOVERY_CODE_USED', current.id);
-        const { sessionTimeoutMinutes } = await readSecuritySettings(t);
-        await t.session.create({
-          data: {
-            tokenHash: hash(token),
-            userId: current.id,
-            createdAt: new Date(now),
-            expiresAt: new Date(now + sessionTimeoutMinutes * 60_000),
-          },
-        });
-        return current;
+    const outcome = await tx(async (t) => {
+      const row = await t.loginChallenge.findUnique({ where: { tokenHash: challengeHash } });
+      const now = Date.now();
+      if (!challengeUsable(row, now, ip)) return null;
+      const current = await t.user.findUnique({ where: { id: row.userId }, include: assignmentRelations });
+      if (!current?.active || current.registrationStatus !== 'APPROVED' || legacyMigrationRequired(current) ||
+          (isDemoMode() && current.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase())) return null;
+      assertAssignment(current);
+      const changing = changePurposes.includes(row.purpose);
+      const session = changing ? await requireChangeSession(t, bearerToken(req), current.id) : null;
+      const state = authStateFingerprint(current, session?.id);
+      const digest = unpackOtpProof(row.otpHmac, state);
+      if (!digest || !normalizeEmail(row.recipientEmail)) return null;
+      const attempt = await t.loginChallenge.updateMany({
+        where: { tokenHash: challengeHash, expiresAt: { gt: new Date(now) }, attempts: { lt: 5 } },
+        data: { attempts: { increment: 1 } },
       });
-      await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
-      res.json({ token, user: safeUser(user) });
-    } catch (error) {
-      if (error.status === 503) throw error;
-      if (error.status !== 401) throw error;
-      if (attempt.count && pending.attempts + 1 >= 5)
-        await db.loginChallenge.deleteMany({ where: { tokenHash: challengeHash } });
-      fail('Invalid credentials', 401);
-    }
+      if (!attempt.count || !emailOtpMatches(digest, code, {
+        challengeHash, userId: current.id, recipient: row.recipientEmail, purpose: row.purpose, state,
+      })) return null;
+      const consumed = await t.loginChallenge.deleteMany({ where: { tokenHash: challengeHash, otpHmac: row.otpHmac } });
+      if (consumed.count !== 1) return null;
+      if (row.purpose === 'EMAIL_CHANGE_OLD') {
+        await audit(t, current, 'OLD_EMAIL_OWNERSHIP_VERIFIED', current.id);
+        return { next: true, current, destination: row.recipientEmail, state, createdAt: row.createdAt };
+      }
+      if (row.purpose === 'EMAIL_CHANGE_NEW') {
+        const emailOwner = await t.user.findUnique({ where: { email: row.recipientEmail } });
+        if (emailOwner && emailOwner.id !== current.id) return null;
+        await t.user.update({ where: { id: current.id }, data: { email: row.recipientEmail, emailVerifiedAt: new Date() } });
+        await t.session.deleteMany({ where: { userId: current.id } });
+        await t.loginChallenge.deleteMany({ where: { userId: current.id } });
+        await audit(t, current, 'EMAIL_ADDRESS_CHANGED', current.id);
+        return { emailChanged: true };
+      }
+      if (!loginPurposes.includes(row.purpose) || current.email.toLowerCase() !== row.recipientEmail) return null;
+      if (!current.emailVerifiedAt) {
+        current.emailVerifiedAt = new Date();
+        await t.user.update({ where: { id: current.id }, data: { emailVerifiedAt: current.emailVerifiedAt } });
+        await audit(t, current, 'EMAIL_OWNERSHIP_VERIFIED', current.id);
+      }
+      const { sessionTimeoutMinutes } = await readSecuritySettings(t);
+      await t.session.create({
+        data: { tokenHash: hash(token), userId: current.id, createdAt: new Date(now), expiresAt: new Date(now + sessionTimeoutMinutes * 60_000) },
+      });
+      await audit(t, current, 'EMAIL_OTP_LOGIN_VERIFIED', current.id);
+      return { token, user: safeUser(current) };
+    });
+    if (!outcome) fail('Invalid credentials', 401);
+    if (outcome.next) return challengeResponse(res, await startEmailOtp(
+      outcome.current, 'EMAIL_CHANGE_NEW', ip, outcome.destination, sendOtp,
+      { token: bearerToken(req), verifiedOld: { state: outcome.state, createdAt: outcome.createdAt } },
+    ));
+    res.json(outcome);
   });
-  r.post('/login/cancel-2fa', async (req, res) => {
+  r.post('/login/resend-email-otp', async (req, res) => {
+    const challenge = req.body?.challenge;
+    if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge)) fail('Invalid credentials', 401);
+    const ip = req.ip || 'unknown';
+    await consumeRateLimit(`email-otp-resend-ip:${ip}`, 30, 15 * 60_000);
+    const previousHash = hash(challenge);
+    const previous = await db.loginChallenge.findUnique({ where: { tokenHash: previousHash } });
+    if (!challengeUsable(previous, Date.now(), ip, { resend: true })) fail('Invalid credentials', 401);
+    if (Date.now() - +previous.sentAt < 60_000) fail('Too many attempts. Try again later.', 429);
+    const user = await db.user.findUnique({ where: { id: previous.userId } });
+    if (!user?.active || user.registrationStatus !== 'APPROVED' || legacyMigrationRequired(user) ||
+        (isDemoMode() && user.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase()))
+      fail('Invalid credentials', 401);
+    return challengeResponse(res, await startEmailOtp(user, previous.purpose, ip, previous.recipientEmail, sendOtp,
+      { previousHash, token: bearerToken(req) }));
+  });
+  r.post('/login/cancel-email-otp', async (req, res) => {
     const challenge = req.body?.challenge;
     if (typeof challenge === 'string' && /^[a-f0-9]{64}$/.test(challenge))
       await db.loginChallenge.deleteMany({ where: { tokenHash: hash(challenge), ip: req.ip || 'unknown' } });
@@ -724,7 +831,7 @@ export function businessRouter() {
       where: { tokenHash: hash(token) },
       include: { user: { include: assignmentRelations } },
     });
-    if (!s || s.expiresAt < new Date() || !s.user.active || s.user.registrationStatus !== 'APPROVED')
+    if (!s || s.expiresAt < new Date() || !s.user.active || s.user.registrationStatus !== 'APPROVED' || !s.user.emailVerifiedAt || legacyMigrationRequired(s.user))
       fail('Session expired', 401);
     if (String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true' && s.user.email.toLowerCase() !== process.env.DEMO_ALLOWED_EMAIL?.trim().toLowerCase())
       fail('Session expired', 401);
@@ -735,150 +842,54 @@ export function businessRouter() {
   });
   r.use(async (req, _res, next) => {
     if (isDemoMode() && req.method !== 'GET' && req.method !== 'HEAD' &&
-        /^\/(?:me\/(?:profile|password|2fa)|users)(?:\/|$)/i.test(req.path))
+        /^\/(?:me\/(?:profile|password|email)|users)(?:\/|$)/i.test(req.path))
       fail('Account security changes are unavailable in demo mode', 403);
     if (
       req.method === 'POST' &&
-      (req.path.startsWith('/me/2fa/') || req.path === '/me/password')
+      (req.path.startsWith('/me/email-otp/') || req.path === '/me/password' || req.path === '/me/email/change')
     ) {
       const key = req.user.id;
-      await consumeRateLimit(`authenticated-factor:${key}`, 10, 300_000);
+      await consumeRateLimit(`authenticated-security:${key}`, 10, 300_000);
     }
     next();
   });
   r.get('/me', (req, res) => res.json(safeUser(req.user)));
   r.put('/me/profile', async (req, res) => {
     const name = str(req.body?.name);
-    const email = str(req.body?.email).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Invalid email');
+    const email = normalizeEmail(req.body?.email);
+    if (!email) fail('Invalid email');
     const saved = await tx(async (t) => {
       const current = await byId(t, 'user', req.user.id);
+      if (email !== current.email.toLowerCase()) fail('Use the verified email-change workflow to change your address', 409);
       const emailOwner = await t.user.findUnique({ where: { email } });
       if (emailOwner && emailOwner.id !== current.id)
         fail('Email is already in use', 409);
       const user = await t.user.update({
         where: { id: current.id },
-        data: { name, email },
+        data: { name },
       });
       await audit(t, req.user, 'UPDATE_OWN_PROFILE', current.id);
       return safeUser(user);
     });
     res.json(saved);
   });
-  r.get('/me/2fa', (req, res) =>
+  r.get('/me/email-otp/status', async (req, res) => {
+    const policy = await readSecuritySettings(db);
     res.json({
-      enabled: Boolean(req.user.totpSecret),
-      recoveryCodesRemaining: req.user.totpRecoveryHashes.length,
-    }),
-  );
-  r.post('/me/2fa/enroll', async (req, res) => {
-    const password = req.body?.password;
-    if (
-      typeof password !== 'string' ||
-      password.length > 256 ||
-      !verify(password, req.user.passwordHash)
-    )
-      fail('Invalid credentials', 401);
-    if (req.user.totpSecret)
-      fail('Two-factor authentication is already enabled', 409);
-    const seed = randomBytes(20);
-    const secret = encodeBase32(seed);
-    await tx(async (t) => {
-      await t.user.update({
-        where: { id: req.user.id },
-        data: {
-          totpPendingSecret: encryptSecret(seed),
-          totpPendingAt: new Date(),
-        },
-      });
-      await audit(t, req.user, 'TOTP_ENROLL_STARTED', req.user.id);
-    });
-    const label = encodeURIComponent(`Afghan Power:${req.user.email}`);
-    res.json({
-      secret,
-      uri: `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent('Afghan Power')}&algorithm=SHA1&digits=6&period=30`,
+      emailVerified: Boolean(req.user.emailVerifiedAt),
+      emailOtpRequired: req.user.role === 'ADMIN' || policy.requireEmailOtp,
+      requiredForAdministrator: req.user.role === 'ADMIN',
     });
   });
-  r.post('/me/2fa/confirm', async (req, res) => {
-    const codes = createRecoveryCodes();
-    await tx(async (t) => {
-      const user = await byId(t, 'user', req.user.id);
-      if (
-        user.totpSecret ||
-        !user.totpPendingSecret ||
-        !user.totpPendingAt ||
-        Date.now() - +user.totpPendingAt > 600000
-      )
-        fail('Enrollment expired; start again', 409);
-      const step = matchingStep(
-        decryptSecret(user.totpPendingSecret),
-        req.body?.code,
-      );
-      if (step === null) fail('Invalid second factor', 401);
-      await t.user.update({
-        where: { id: user.id },
-        data: {
-          totpSecret: user.totpPendingSecret,
-          totpPendingSecret: null,
-          totpPendingAt: null,
-          totpLastStep: step,
-          totpRecoveryHashes: codes.map(recoveryHash),
-        },
-      });
-      await t.session.deleteMany({
-        where: { userId: user.id, id: { not: req.session.id } },
-      });
-      await audit(t, user, 'TOTP_ENABLED', user.id);
-    });
-    res.json({ recoveryCodes: codes });
-  });
-  r.post('/me/2fa/recovery-codes', async (req, res) => {
-    const codes = createRecoveryCodes();
-    await tx(async (t) => {
-      const user = await byId(t, 'user', req.user.id);
-      if (
-        !user.totpSecret ||
-        typeof req.body?.password !== 'string' ||
-        !verify(req.body.password, user.passwordHash)
-      )
-        fail('Invalid credentials', 401);
-      await consumeFactor(t, user, req.body?.factor);
-      await t.user.update({
-        where: { id: user.id },
-        data: { totpRecoveryHashes: codes.map(recoveryHash) },
-      });
-      await audit(t, user, 'RECOVERY_CODES_REPLACED', user.id);
-    });
-    res.json({ recoveryCodes: codes });
-  });
-  r.post('/me/2fa/disable', async (req, res) => {
-    await tx(async (t) => {
-      const user = await byId(t, 'user', req.user.id);
-      if (user.role === 'ADMIN' && (await readSecuritySettings(t)).requireAdminFactor)
-        fail('Administrator two-factor authentication is required for protected changes', 403);
-      if (
-        !user.totpSecret ||
-        typeof req.body?.password !== 'string' ||
-        !verify(req.body.password, user.passwordHash)
-      )
-        fail('Invalid credentials', 401);
-      await consumeFactor(t, user, req.body?.factor);
-      await t.user.update({
-        where: { id: user.id },
-        data: {
-          totpSecret: null,
-          totpPendingSecret: null,
-          totpPendingAt: null,
-          totpLastStep: -1n,
-          totpRecoveryHashes: [],
-        },
-      });
-      await t.session.deleteMany({
-        where: { userId: user.id, id: { not: req.session.id } },
-      });
-      await audit(t, user, 'TOTP_DISABLED', user.id);
-    });
-    res.json({ ok: true });
+  r.post('/me/email/change', async (req, res) => {
+    const nextEmail = normalizeEmail(req.body?.email);
+    if (!nextEmail) fail('Invalid email address');
+    if (typeof req.body?.password !== 'string' || req.body.password.length > 256 || !verify(req.body.password, req.user.passwordHash))
+      fail('Reauthentication failed', 403);
+    if (nextEmail === req.user.email.toLowerCase()) fail('Enter a different email address');
+    if (await db.user.findUnique({ where: { email: nextEmail } })) fail('Email is already in use', 409);
+    await tx((t) => audit(t, req.user, 'EMAIL_CHANGE_REQUESTED', req.user.id));
+    return challengeResponse(res, await startEmailOtp(req.user, 'EMAIL_CHANGE_OLD', req.ip || 'unknown', nextEmail, sendOtp, { token: bearerToken(req) }));
   });
   r.post('/logout', async (req, res) => {
     await db.session.delete({ where: { id: req.session.id } });
@@ -892,7 +903,6 @@ export function businessRouter() {
       const user = await byId(t, 'user', req.user.id);
       if (!verify(oldPassword, user.passwordHash))
         fail('Invalid credentials', 401);
-      if (user.totpSecret) await consumeFactor(t, user, req.body?.factor);
       const { passwordMinLength } = await readSecuritySettings(t);
       const newHash = passwordHash(passwordInput(req.body?.password, passwordMinLength));
       await t.user.update({
@@ -900,8 +910,9 @@ export function businessRouter() {
         data: { passwordHash: newHash },
       });
       await t.session.deleteMany({
-        where: { userId: user.id, id: { not: req.session.id } },
+        where: { userId: user.id },
       });
+      await t.loginChallenge.deleteMany({ where: { userId: user.id } });
       await audit(t, user, 'CHANGE_PASSWORD', user.id);
     });
     res.json({ ok: true });
@@ -937,7 +948,7 @@ export function businessRouter() {
     const filePath = join(backupFolder(), `${req.params.id}.dump`);
     let info;
     try {
-      info = await stat(filePath);
+      info = await lstat(filePath);
     } catch (error) {
       if (error.code === 'ENOENT') fail('Backup not found', 404);
       throw error;
@@ -947,7 +958,15 @@ export function businessRouter() {
       .catch((error) => console.error('Unable to record database backup download audit:', error.message));
     const stamp = info.mtime.toISOString().replace(/[:.]/g, '-');
     res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
-    res.download(filePath, `m2u-topup-backup-${stamp}.dump`);
+    res.set({
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="m2u-topup-backup-${stamp}.dump"`,
+      'Content-Length': String(info.size),
+    });
+    createReadStream(filePath).on('error', () => {
+      if (!res.headersSent) res.status(500).json({ error: 'Unable to download database backup' });
+      else res.destroy();
+    }).pipe(res);
   });
   r.post('/backups/:id/restore', async (req, res) => {
     if (process.env.VERCEL || isDemoMode()) fail('Database backups are unavailable in hosted demo mode', 404);
@@ -962,7 +981,7 @@ export function businessRouter() {
         const actor = await t.user.findUnique({ where: { id: req.user.id } });
         if (!actor?.active || actor.role !== 'ADMIN') fail('Forbidden', 403);
         const policy = await readSecuritySettings(t);
-        await reauthenticateSettings(t, actor, req.body, policy.requireAdminFactor);
+        await reauthenticateSettings(t, actor, req.body, policy.requireAdminEmailOtp);
       });
       const result = await restoreIntoNewDatabase(req.params.id, id);
       await tx((t) => audit(t, req.user, 'RESTORE_DATABASE_BACKUP_TO_NEW_DATABASE', `${req.params.id}:${id}`));
@@ -1021,6 +1040,7 @@ export function businessRouter() {
         data: assignment,
       });
       await t.session.deleteMany({ where: { userId: target.id } });
+      await t.loginChallenge.deleteMany({ where: { userId: target.id } });
       await audit(
         t,
         req.user,
@@ -1336,7 +1356,7 @@ export function businessRouter() {
   const definitions = {
     employees: {
       name: str,
-      phone: optionalText,
+      phone: phoneText,
       salary: (v) => money(v, true),
       active: activeFlag,
     },
@@ -1363,12 +1383,12 @@ export function businessRouter() {
     },
     suppliers: {
       name: str,
-      phone: optionalText,
+      phone: phoneText,
       active: activeFlag,
     },
     customers: {
       name: str,
-      phone: optionalText,
+      phone: phoneText,
       creditLimit: (v) => money(v || '0', true),
       active: activeFlag,
       branchId: (v) => (v ? str(v) : null),
@@ -1377,7 +1397,7 @@ export function businessRouter() {
     agencies: {
       name: str,
       code: str,
-      phone: optionalText,
+      phone: phoneText,
       branchId: str,
       parentId: (v) => (v ? str(v) : null),
       active: activeFlag,
@@ -1742,11 +1762,10 @@ export function businessRouter() {
     const amount = money(body.amount);
     const price = money(body.price);
     const paid = money(body.paid, true);
-    const destination = str(body.destination, 16);
+    const destination = phoneText(body.destination, true);
     if (paid > price) fail('Paid exceeds price');
     if (!['M2U', 'TOPUP', 'INTERNET'].includes(body.kind))
       fail('Invalid sale type');
-    if (!/^\+?\d{7,15}$/.test(destination)) fail('Invalid phone');
     return {
       amount,
       price,
@@ -2357,16 +2376,54 @@ export function businessRouter() {
     });
   });
   r.get('/dashboard', async (req, res) => {
-    // Afghanistan business day; date attribution uses transaction creation time.
+    // Dashboard periods use Afghanistan local-day boundaries (UTC+04:30).
     const dayLength = 86400000;
     const offset = 270 * 60000;
-    const day = req.query.date
-      ? dateBoundary(str(req.query.date, 10), 'dashboard')
-      : new Date(
-          Math.floor((Date.now() + offset) / dayLength) * dayLength - offset,
-        );
-    const end = new Date(+day + 86400000),
+    const now = new Date();
+    const localNow = new Date(now.getTime() + offset);
+    const today = new Date(Date.UTC(
+      localNow.getUTCFullYear(),
+      localNow.getUTCMonth(),
+      localNow.getUTCDate(),
+    ) - offset);
+    const period = req.query.period ? str(req.query.period, 20) : '';
+    let day = today;
+    let end = new Date(+today + dayLength);
+    let where = { createdAt: { gte: today, lt: end } };
+
+    if (period === 'all') {
+      where = {};
+      end = now;
+    } else if (period === 'last-month') {
+      const monthStart = new Date(Date.UTC(
+        localNow.getUTCFullYear(),
+        localNow.getUTCMonth(),
+        1,
+      ));
+      const previousMonthStart = new Date(Date.UTC(
+        localNow.getUTCFullYear(),
+        localNow.getUTCMonth() - 1,
+        1,
+      ));
+      const rangeStart = new Date(+previousMonthStart - offset);
+      const rangeEnd = new Date(+monthStart - offset);
+      where = { createdAt: { gte: rangeStart, lt: rangeEnd } };
+      end = rangeEnd;
+      day = new Date(+rangeEnd - dayLength);
+    } else if (period === 'custom') {
+      const rangeStart = dateBoundary(str(req.query.from, 10), 'dashboard from');
+      const rangeEnd = dateBoundary(str(req.query.to, 10), 'dashboard to', 1);
+      if (rangeEnd <= rangeStart) fail('Invalid dashboard date range');
+      where = { createdAt: { gte: rangeStart, lt: rangeEnd } };
+      end = rangeEnd;
+      day = new Date(+rangeEnd - dayLength);
+    } else if (period) {
+      fail('Invalid dashboard period');
+    } else if (req.query.date) {
+      day = dateBoundary(str(req.query.date, 10), 'dashboard');
+      end = new Date(+day + dayLength);
       where = { createdAt: { gte: day, lt: end } };
+    }
     const selectedModule = (permission) =>
       req.user.role === 'ADMIN' ||
       !req.user.permissionsConfigured ||
@@ -2435,7 +2492,7 @@ export function businessRouter() {
         orderBy: { name: 'asc' },
       }),
       db.sale.findMany({
-        where: { ...dataScope, createdAt: { lt: end } },
+        where: { ...dataScope, createdAt: { ...(where.createdAt ?? {}), lt: end } },
         take: 5,
         orderBy: { createdAt: 'desc' },
         select: {
@@ -2563,7 +2620,7 @@ export function businessRouter() {
         ? db.approvalRequest.count({ where: { status: 'PENDING', approverRoles: { has: req.user.role }, requesterId: { not: req.user.id } } })
         : Promise.resolve(null),
       db.auditLog.findMany({
-        where: { createdAt: { lt: end }, ...(!financial || stockScope.branchId ? { actorId: req.user.id } : {}) },
+        where: { createdAt: { ...(where.createdAt ?? {}), lt: end }, ...(!financial || stockScope.branchId ? { actorId: req.user.id } : {}) },
         select: { id: true, actorId: true, action: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
         take: 8,
@@ -2774,14 +2831,15 @@ export function businessRouter() {
   r.post('/users', async (req, res) => {
     const b = req.body,
       role = str(b.role);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) fail('Invalid email');
+    if (!normalizeEmail(b.email)) fail('Invalid email');
     const v = await tx(async (t) => {
       const { passwordMinLength } = await readSecuritySettings(t);
       const password = passwordInput(b.password, passwordMinLength);
       const u = await t.user.create({
         data: {
           name: str(b.name),
-          email: str(b.email).toLowerCase(),
+          email: normalizeEmail(b.email),
+          phone: phoneText(b.phone),
           passwordHash: passwordHash(password),
           role,
           ...(b.permissions !== undefined ? userPermissions(b.permissions) : {}),
@@ -2808,6 +2866,7 @@ export function businessRouter() {
         id: true,
         name: true,
         email: true,
+        phone: true,
         role: true,
         permissions: true,
         permissionsConfigured: true,
@@ -2823,11 +2882,14 @@ export function businessRouter() {
   });
   r.put('/users/:id', async (req, res) => {
     const b = req.body;
-    if (b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email))
+    if (b.email && !normalizeEmail(b.email))
       fail('Invalid email');
     const row = await tx(async (t) => {
       const existing = await byId(t, 'user', req.params.id);
+      if (b.email && normalizeEmail(b.email) !== existing.email.toLowerCase())
+        fail('Use the verified email-change workflow or authorized offline recovery', 409);
       if (existing.registrationStatus === 'PENDING') fail('Decide this registration in Approvals first', 409);
+      if (existing.id === req.user.id && b.password) fail('Use your account password-change workflow', 409);
       const password = b.password ? passwordInput(b.password, (await readSecuritySettings(t)).passwordMinLength) : null;
       const role = b.role ?? existing.role;
       const assignment = await userAssignment(t, role, b, existing);
@@ -2848,7 +2910,8 @@ export function businessRouter() {
         fail('Cannot disable or demote the last active administrator', 409);
       const data = {
         name: b.name ? str(b.name) : existing.name,
-        email: b.email ? str(b.email).toLowerCase() : existing.email,
+        email: existing.email,
+        ...(b.phone !== undefined ? { phone: phoneText(b.phone) } : {}),
         role,
         ...assignment,
         employeeId,
@@ -2869,8 +2932,10 @@ export function businessRouter() {
         assignment.branchId !== existing.branchId ||
         assignment.agencyId !== existing.agencyId ||
         employeeId !== existing.employeeId
-      )
+      ) {
         await t.session.deleteMany({ where: { userId: existing.id } });
+        await t.loginChallenge.deleteMany({ where: { userId: existing.id } });
+      }
       await audit(t, req.user, 'UPDATE_USER', existing.id);
       return safeUser(saved);
     });
@@ -2892,6 +2957,7 @@ export function businessRouter() {
         data: { active: false },
       });
       await t.session.deleteMany({ where: { userId: existing.id } });
+      await t.loginChallenge.deleteMany({ where: { userId: existing.id } });
       await audit(t, req.user, 'DEACTIVATE_USER', existing.id);
       return { id: saved.id, archived: true };
     });
@@ -3120,7 +3186,6 @@ export function businessRouter() {
         !verify(req.body.password, actor.passwordHash)
       )
         fail('Invalid credentials', 401);
-      if (actor.totpSecret) await consumeFactor(t, actor, req.body?.factor);
       const previous = await t.approvalPolicy.findUnique({ where: { id } });
       const policy = await t.approvalPolicy.upsert({
         where: { id },
@@ -3204,7 +3269,7 @@ export function businessRouter() {
     const result = await tx(async (t) => {
       const actor = await t.user.findUnique({ where: { id: req.user.id } });
       if (!actor?.active || actor.role !== 'ADMIN') fail('Forbidden', 403);
-      await reauthenticateSettings(t, actor, req.body, (await readSecuritySettings(t)).requireAdminFactor);
+      await reauthenticateSettings(t, actor, req.body, (await readSecuritySettings(t)).requireAdminEmailOtp);
       const applicant = await t.user.findUnique({ where: { id: req.params.id } });
       if (!applicant || applicant.registrationStatus !== 'PENDING') fail('Registration request already decided', 409);
       const approved = decision === 'approve';
@@ -3588,7 +3653,6 @@ export function businessRouter() {
         !verify(req.body.password, actor.passwordHash)
       )
         fail('Invalid credentials', 401);
-      if (actor.totpSecret) await consumeFactor(t, actor, req.body?.factor);
       if (
         enabled &&
         !(await t.commissionContract.count({ where: { status: 'APPROVED' } }))

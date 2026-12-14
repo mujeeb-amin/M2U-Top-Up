@@ -1,4 +1,6 @@
-/* global URL, process, fetch, setTimeout, document, console */
+import { qaLogin, qaBrowserLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
+/* global URL, process, setTimeout, document, console */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -9,6 +11,7 @@ import dotenv from 'dotenv';
 import { chromium } from 'playwright';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+assertQaDatabaseEnvironment(process.env);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { Client } = createRequire(import.meta.url)('pg');
 const name = `m2u_qa_codex_${randomUUID().slice(0, 8)}`;
@@ -24,13 +27,14 @@ const password = `${randomBytes(20).toString('hex')}Q!`;
 const email = `archive-${randomUUID()}@qa.test`;
 const env = {
   ...process.env,
-  DATABASE_URL: url.toString(),
+  DATABASE_URL: url.toString(), DATABASE_URL_UNPOOLED: url.toString(),
   PORT: '4010',
   FRONTEND_ORIGIN: 'http://127.0.0.1:5173',
   VITE_API_BASE_URL: 'http://127.0.0.1:4010/api/v1',
-  TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+  EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex'),
 };
 process.env.DATABASE_URL = url.toString();
+process.env.DATABASE_URL_UNPOOLED = url.toString();
 function run(command) {
   const r = spawnSync('cmd.exe', ['/d', '/s', '/c', command], {
     cwd: root,
@@ -87,7 +91,7 @@ try {
     const deadline = Date.now() + 20000;
     for (;;) {
       try {
-        if ((await fetch(address)).ok) break;
+        if ((await qaFetch(address)).ok) break;
       } catch {
         /* Service is starting. */
       }
@@ -95,13 +99,9 @@ try {
       await new Promise((r) => setTimeout(r, 100));
     }
   }
-  const login = await fetch('http://127.0.0.1:4010/api/v1/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  }).then((r) => r.json());
+  const login = await qaLogin('http://127.0.0.1:4010/api/v1', email, password);
   async function req(method, path, body) {
-    const res = await fetch(`http://127.0.0.1:4010/api/v1/${path}`, {
+    const res = await qaFetch(`http://127.0.0.1:4010/api/v1/${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${login.token}`,
@@ -142,9 +142,7 @@ try {
       log.push(`response ${r.status()} ${r.request().method()} ${r.url()}`);
   });
   await page.goto('http://127.0.0.1:5173/');
-  await page.locator('input[name=email]').fill(email);
-  await page.locator('input[name=password]').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(page, email, password);
   await page.locator('.hero').waitFor();
   await page.locator('aside nav button[title="Employees"]').click();
   await page.locator('.table-search input').fill(employee.name);

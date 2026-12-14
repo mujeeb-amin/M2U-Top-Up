@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Icon } from './Visuals.jsx';
+import { PasswordInput } from './PasswordInput.jsx';
+import { errorText, errorKey } from './error-messages.js';
 import NotificationCenter from './NotificationCenter.jsx';
 import './system-settings.css';
 
@@ -43,7 +45,7 @@ const preferenceFields = {
     ['passwordMinLength', 'passwordMinimumSetting', [12, 64]],
     ['sessionTimeoutMinutes', 'sessionTimeoutSetting', [15, 480]],
     ['loginAttemptLimit', 'loginLimitSetting', [3, 10]],
-    ['requireAdminFactor', 'requireAdminFactorSetting', [[true, 'active'], [false, 'inactive']]],
+    ['requireEmailOtp', 'emailOtpRequiredSetting', [[true, 'active'], [false, 'inactive']]],
   ],
   registration: [
     ['publicRegistrationEnabled', 'publicRegistrationSetting', [[true, 'active'], [false, 'inactive']]],
@@ -51,24 +53,18 @@ const preferenceFields = {
   ],
 };
 
-export function ReauthenticationFields({ t, factorRequired }) {
+export function ReauthenticationFields({ t }) {
   return (
     <>
       <label>
         {t('currentPassword')}
-        <input name="reauthPassword" type="password" autoComplete="current-password" maxLength={256} required />
+        <PasswordInput t={t} name="reauthPassword" autoComplete="current-password" maxLength={256} required />
       </label>
-      {factorRequired && (
-        <label>
-          {t('factor')}
-          <input name="reauthFactor" type="password" dir="ltr" autoComplete="one-time-code" maxLength={32} required />
-        </label>
-      )}
     </>
   );
 }
 
-function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChange, totpEnabled }) {
+function SettingsForm({ section, t, call, language, demoMode, onSettingsSaved, onDirtyChange }) {
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -118,6 +114,13 @@ function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChan
     setInvalidField((current) => current === key ? '' : current);
     setNotice(false);
   }
+  function validatePhone(event) {
+    const phone = event.currentTarget.value.trim();
+    const digits = phone.replace(/\D/g, '');
+    const valid = !phone || (/^\+?[0-9](?:[0-9\s().-]*[0-9])?$/.test(phone) && digits.length >= 7 && digits.length <= 15);
+    event.currentTarget.setCustomValidity(valid ? '' : t('invalidPhoneField'));
+    change('phone', event.currentTarget.value);
+  }
 
   async function pickLogo(event) {
     const file = event.currentTarget.files?.[0];
@@ -164,7 +167,6 @@ function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChan
     const payload = protectedSection ? {
       ...changes,
       password: fields.get('reauthPassword'),
-      factor: fields.get('reauthFactor'),
     } : changes;
     try {
       const result = await call('system-settings', payload, undefined, 'PATCH');
@@ -176,9 +178,7 @@ function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChan
     } catch (failure) {
       const field = /^Invalid setting: (.+)$/.exec(failure.message)?.[1];
       if (editableKeys.includes(field)) setInvalidField(field);
-      else if (failure.message === 'Reauthentication failed') setError('settingsReauthFailed');
-      else if (failure.message === 'Enroll in two-factor authentication first') setError('settingsEnrollFirst');
-      else setError('settingsSaveError');
+      else setError(errorKey(failure));
     } finally {
       setBusy(false);
     }
@@ -215,7 +215,7 @@ function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChan
               {key === 'address' ? (
                 <textarea dir="auto" rows={3} maxLength={maxLength} value={draft[key]} onChange={(event) => change(key, event.target.value)} aria-invalid={invalidField === key} />
               ) : (
-                <input dir={type === 'text' ? 'auto' : 'ltr'} type={type} maxLength={maxLength} value={draft[key]} required={key === 'systemName' || key === 'companyName'} onChange={(event) => change(key, event.target.value)} aria-invalid={invalidField === key} />
+                <input dir={key === 'phone' ? 'ltr' : type === 'text' ? 'auto' : 'ltr'} type={type} inputMode={key === 'phone' ? 'tel' : undefined} autoComplete={key === 'phone' ? 'tel' : key === 'email' ? 'email' : undefined} pattern={key === 'phone' ? '\\+?[0-9]([0-9 ().-]*[0-9])?' : undefined} maxLength={maxLength} value={draft[key]} required={key === 'systemName' || key === 'companyName'} onChange={key === 'phone' ? validatePhone : (event) => change(key, event.target.value)} aria-invalid={invalidField === key} />
               )}
             </label>
           )) : sectionFields.map(([key, label, options]) => (
@@ -243,11 +243,11 @@ function SettingsForm({ section, t, call, demoMode, onSettingsSaved, onDirtyChan
       {protectedSection && dirty && !readOnly && (
         <fieldset className="form-grid settings-reauth" disabled={busy}>
           <legend>{t('settingsReauthTitle')}</legend>
-          <ReauthenticationFields t={t} factorRequired={totpEnabled} />
+          <ReauthenticationFields t={t} />
         </fieldset>
       )}
       {invalidField && <p role="alert">{t(invalidField === 'logo' ? 'companyLogo' : sectionFields.find(([key]) => key === invalidField)[1])} — {t('invalidSettingValue')}</p>}
-      {error && <p role="alert">{t(error)}</p>}
+      {error && <p role="alert" className="error">{errorText({ key: error }, language)}</p>}
       {notice && <p role="status">{t('saved')}</p>}
       {!readOnly && (
         <div className="tools">
@@ -288,7 +288,7 @@ function SystemInformation({ t, call, formatDateTime }) {
   return <dl className="system-info-grid">{rows.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
-export default function SystemSettings({ t, format, section, onSelect, openPage, demoMode, call, onSettingsSaved, onDirtyChange, totpEnabled, theme, setTheme, collapsed, setCollapsed, formatDateTime }) {
+export default function SystemSettings({ t, format, language, section, onSelect, openPage, demoMode, call, onSettingsSaved, onDirtyChange, theme, setTheme, collapsed, setCollapsed, formatDateTime }) {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   useEffect(() => onDirtyChange?.(hasUnsavedChanges), [hasUnsavedChanges, onDirtyChange]);
   const [label, icon] = categories[section];
@@ -329,7 +329,8 @@ export default function SystemSettings({ t, format, section, onSelect, openPage,
             {section === 'currency' && <p className="context-note">{t('displayCurrencyHelp')}</p>}
             {section === 'localization' && <p className="context-note">{t('defaultLanguageHelp')}</p>}
             {section === 'security' && <p className="context-note">{t('securitySettingsHelp')}</p>}
-            <SettingsForm key={section} section={section} t={t} call={call} demoMode={demoMode} onSettingsSaved={(settings) => { setHasUnsavedChanges(false); onSettingsSaved(settings); }} onDirtyChange={setHasUnsavedChanges} totpEnabled={totpEnabled} />
+             {section === 'security' && <p className="context-note">{t('adminEmailOtpRequired')}</p>}
+             <SettingsForm key={section} section={section} t={t} language={language} call={call} demoMode={demoMode} onSettingsSaved={(settings) => { setHasUnsavedChanges(false); onSettingsSaved(settings); }} onDirtyChange={setHasUnsavedChanges} />
             {section === 'security' && (
               <div className="tools settings-account-link">
                 <button type="button" onClick={() => openPage('profile')}>{t('accountSecurityLink')}</button>

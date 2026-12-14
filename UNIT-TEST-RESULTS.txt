@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: non-admin roles cannot manage users or backups
+ok 1 - non-admin roles cannot manage users or backups
+  ---
+  duration_ms: 1.882356
+  type: 'test'
+  ...
+# Subtest: configured permissions cannot escalate write access beyond role
+ok 2 - configured permissions cannot escalate write access beyond role
+  ---
+  duration_ms: 0.586714
+  type: 'test'
+  ...
+# Subtest: branch and agency record scopes constrain financial and stock records
+ok 3 - branch and agency record scopes constrain financial and stock records
+  ---
+  duration_ms: 1.255972
+  type: 'test'
+  ...
+# Subtest: administrator-only resources cannot be granted by configured read permissions or case variants
+ok 4 - administrator-only resources cannot be granted by configured read permissions or case variants
+  ---
+  duration_ms: 1.478808
+  type: 'test'
+  ...
+# Subtest: OTP proof is bound to current account and exact email-change session
+ok 5 - OTP proof is bound to current account and exact email-change session
+  ---
+  duration_ms: 2.909784
+  type: 'test'
+  ...
+# Subtest: challenge lifetime, IP and attempt limits apply even to resends
+ok 6 - challenge lifetime, IP and attempt limits apply even to resends
+  ---
+  duration_ms: 0.326892
+  type: 'test'
+  ...
+# Subtest: legacy active factors require independently authorized migration
+ok 7 - legacy active factors require independently authorized migration
+  ---
+  duration_ms: 0.195574
+  type: 'test'
+  ...
+# Subtest: commission rounds exact minor units under explicit policy
+ok 8 - commission rounds exact minor units under explicit policy
+  ---
+  duration_ms: 1.415022
+  type: 'test'
+  ...
+# Subtest: Email OTP generation, keyed HMAC and challenge binding
+ok 9 - Email OTP generation, keyed HMAC and challenge binding
+  ---
+  duration_ms: 1.774573
+  type: 'test'
+  ...
+# Subtest: SMTP configuration requires secure provider settings and a backend HMAC key
+ok 10 - SMTP configuration requires secure provider settings and a backend HMAC key
+  ---
+  duration_ms: 0.423357
+  type: 'test'
+  ...
+# Subtest: branded OTP email copy is localized and keeps the code LTR
+ok 11 - branded OTP email copy is localized and keeps the code LTR
+  ---
+  duration_ms: 0.322486
+  type: 'test'
+  ...
+# Subtest: mailbox normalization rejects address lists, display names, control characters and malformed domains
+ok 12 - mailbox normalization rejects address lists, display names, control characters and malformed domains
+  ---
+  duration_ms: 0.283658
+  type: 'test'
+  ...
+# Subtest: email template escapes branding and rejects invalid code or language markup
+ok 13 - email template escapes branding and rejects invalid code or language markup
+  ---
+  duration_ms: 0.260923
+  type: 'test'
+  ...
+# Subtest: partial purchase balances
+ok 14 - partial purchase balances
+  ---
+  duration_ms: 0.679223
+  type: 'test'
+  ...
+# Subtest: partial sale balances
+ok 15 - partial sale balances
+  ---
+  duration_ms: 0.194032
+  type: 'test'
+  ...
+# Subtest: unbalanced and negative entries rejected
+ok 16 - unbalanced and negative entries rejected
+  ---
+  duration_ms: 0.238649
+  type: 'test'
+  ...
+# Subtest: insufficient cash rejects before journal creation
+ok 17 - insufficient cash rejects before journal creation
+  ---
+  duration_ms: 0.659703
+  type: 'test'
+  ...
+# Subtest: capital does not use revenue account
+ok 18 - capital does not use revenue account
+  ---
+  duration_ms: 0.267753
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 129.556292

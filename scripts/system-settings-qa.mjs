@@ -44,7 +44,7 @@ try {
     DEMO_MODE: 'false',
     PUBLIC_REGISTRATION_ENABLED: 'true',
     REGISTRATION_REQUIRE_ADMIN_APPROVAL: 'false',
-    TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+    EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex'),
     NODE_ENV: 'test',
     VERCEL: '',
   });
@@ -69,7 +69,7 @@ try {
     const email = `${id}@example.test`;
     const token = randomBytes(32).toString('hex');
     const password = randomBytes(20).toString('hex');
-    await db.query('INSERT INTO "User" (id, name, email, "passwordHash", role, permissions, "permissionsConfigured", "updatedAt") VALUES ($1, $2, $3, $4, $5, $6, true, now())',
+    await db.query('INSERT INTO "User" (id, name, email, "passwordHash", role, permissions, "permissionsConfigured", "emailVerifiedAt", "updatedAt") VALUES ($1, $2, $3, $4, $5, $6, true, now(), now())',
       [id, 'QA fixture', email, passwordHash(password), role, ['system-settings']]);
     await db.query('INSERT INTO "Session" (id, "userId", "tokenHash", "expiresAt", "updatedAt") VALUES ($1, $2, $3, now() + interval \'1 hour\', now())',
       [randomUUID(), id, createHash('sha256').update(token).digest('hex')]);

@@ -1,0 +1,135 @@
+/* BEGIN M2U TABLET RESPONSIVE FIX v1 */
+@media screen and (min-width: 721px) and (max-width: 1024px) {
+  .shell > main {
+    min-width: 0;
+  }
+
+  .shell > main > header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-inline: 12px;
+    min-width: 0;
+  }
+
+  .shell > main > header > button:first-child {
+    flex: none;
+  }
+
+  .shell > main > header > .header-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .shell > main > header > .header-right {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .shell > main > header > .header-right > .tools {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .shell > main > header > .header-right > button,
+  .shell > main > header > .header-right > .account-menu-wrapper {
+    flex: none;
+  }
+
+  .shell > main > header > .nav-search {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+
+  .dashboard-kpi-grid,
+  .dashboard-summary-flat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-summary-flat-grid > .summary-card:last-child {
+    grid-column: auto;
+  }
+
+  .dashboard-summary-flat-grid:has(> .summary-card:last-child:nth-child(3n+1)) > .summary-card:last-child {
+    grid-column: auto;
+  }
+
+  .dashboard-summary-flat-grid:has(> .summary-card:last-child:nth-child(2n+1)) > .summary-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-kpi,
+  .dashboard-summary-flat-grid .summary-card {
+    min-height: 110px;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .dashboard-kpi .kpi-icon,
+  .dashboard-summary-flat-grid .summary-icon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .dashboard-kpi .kpi-icon svg,
+  .dashboard-summary-flat-grid .summary-icon svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .dashboard-kpi .kpi-copy,
+  .dashboard-summary-flat-grid .summary-copy {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .dashboard-kpi .kpi-copy > small,
+  .dashboard-kpi .kpi-copy > span,
+  .dashboard-summary-flat-grid .summary-copy small {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi .kpi-copy strong,
+  .dashboard-summary-flat-grid .summary-copy strong,
+  .dashboard-summary-flat-grid .summary-cash-balances span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi .kpi-copy strong {
+    font-size: 21px;
+  }
+
+  .dashboard-kpi .kpi-copy .kpi-currency {
+    display: block;
+    font-size: 10px;
+  }
+
+  .dashboard-summary-flat-grid .summary-copy strong {
+    font-size: 17px;
+  }
+
+  .dashboard-summary-flat-grid .summary-copy strong.summary-cash-balances {
+    font-size: 14px;
+  }
+}
+/* END M2U TABLET RESPONSIVE FIX v1 */

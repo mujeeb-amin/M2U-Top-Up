@@ -1,3 +1,4 @@
+import { qaFetch } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -34,7 +35,7 @@ const settingsFixture = {
   systemName: 'M2U & Top-Up', companyName: 'Afghan Power', email: '', phone: '', address: '', website: '', logo: null,
   defaultLanguage: 'en', timeZone: 'Asia/Kabul', dateFormat: 'locale', hourCycle: '24', numberFormat: 'latin',
   displayCurrency: 'AFN', currencyDisplay: 'code', decimalFormat: 'fixed', thousandsSeparator: true,
-  passwordMinLength: 12, sessionTimeoutMinutes: 480, loginAttemptLimit: 10, requireAdminFactor: false,
+  passwordMinLength: 12, sessionTimeoutMinutes: 480, loginAttemptLimit: 10, requireAdminEmailOtp: true, requireEmailOtp: false,
   publicRegistrationEnabled: true, registrationRequiresApproval: false,
   registration: { enabled: true, requireApproval: false, registrationBlockedByEnvironment: false, approvalRequiredByEnvironment: false },
   readOnly: false,
@@ -107,7 +108,6 @@ await page.route(`${site}/api/v1/**`, async (route) => {
     if (request.method() === 'PATCH') {
       const changes = request.postDataJSON();
       delete changes.password;
-      delete changes.factor;
       Object.assign(settingsFixture, changes);
       settingsFixture.registration.requireApproval = settingsFixture.registrationRequiresApproval ?? false;
     }
@@ -125,7 +125,7 @@ await page.route(`${site}/api/v1/**`, async (route) => {
     mockedRoles.push(role);
     body = {
       token: 'a'.repeat(64),
-      user: { id: role === 'ADMIN' ? 'qa-admin' : 'qa-sales', name: 'QA User', email, role, totpEnabled: false },
+      user: { id: role === 'ADMIN' ? 'qa-admin' : 'qa-sales', name: 'QA User', email, role, emailVerified: true },
     };
   } else if (path === 'dashboard') {
     body = dashboard;
@@ -191,7 +191,7 @@ try {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (viteOutput.includes('ready in')) { ready = true; break; }
     try {
-      const response = await fetch(site);
+      const response = await qaFetch(site);
       if (response.ok) { ready = true; break; }
     } catch {
       // Vite may not be listening yet; the output and process state are checked below.
@@ -325,8 +325,8 @@ try {
   assert.equal(await page.locator('header button[title="Change password"]').count(), 1, 'header provides the password action');
   await page.locator('header button[aria-label="My profile"]').click();
   await page.locator('.personal-profile').waitFor();
-  await page.getByRole('button', { name: 'Two-factor security' }).click();
-  await page.getByRole('dialog', { name: 'Two-factor security' }).waitFor();
+  await page.getByRole('button', { name: 'Change email address' }).click();
+  await page.getByRole('dialog', { name: 'Change email address' }).waitFor();
   await page.locator('button[aria-label="Cancel"]').click();
   await page.locator('aside nav button[title="Dashboard"]').click();
 

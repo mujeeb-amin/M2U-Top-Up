@@ -62,7 +62,8 @@ export type SystemSettingsMinAggregateOutputType = {
   passwordMinLength: number | null
   sessionTimeoutMinutes: number | null
   loginAttemptLimit: number | null
-  requireAdminFactor: boolean | null
+  requireAdminEmailOtp: boolean | null
+  requireEmailOtp: boolean | null
   publicRegistrationEnabled: boolean | null
   registrationRequiresApproval: boolean | null
   updatedAt: Date | null
@@ -90,7 +91,8 @@ export type SystemSettingsMaxAggregateOutputType = {
   passwordMinLength: number | null
   sessionTimeoutMinutes: number | null
   loginAttemptLimit: number | null
-  requireAdminFactor: boolean | null
+  requireAdminEmailOtp: boolean | null
+  requireEmailOtp: boolean | null
   publicRegistrationEnabled: boolean | null
   registrationRequiresApproval: boolean | null
   updatedAt: Date | null
@@ -118,7 +120,8 @@ export type SystemSettingsCountAggregateOutputType = {
   passwordMinLength: number
   sessionTimeoutMinutes: number
   loginAttemptLimit: number
-  requireAdminFactor: number
+  requireAdminEmailOtp: number
+  requireEmailOtp: number
   publicRegistrationEnabled: number
   registrationRequiresApproval: number
   updatedAt: number
@@ -162,7 +165,8 @@ export type SystemSettingsMinAggregateInputType = {
   passwordMinLength?: true
   sessionTimeoutMinutes?: true
   loginAttemptLimit?: true
-  requireAdminFactor?: true
+  requireAdminEmailOtp?: true
+  requireEmailOtp?: true
   publicRegistrationEnabled?: true
   registrationRequiresApproval?: true
   updatedAt?: true
@@ -190,7 +194,8 @@ export type SystemSettingsMaxAggregateInputType = {
   passwordMinLength?: true
   sessionTimeoutMinutes?: true
   loginAttemptLimit?: true
-  requireAdminFactor?: true
+  requireAdminEmailOtp?: true
+  requireEmailOtp?: true
   publicRegistrationEnabled?: true
   registrationRequiresApproval?: true
   updatedAt?: true
@@ -218,7 +223,8 @@ export type SystemSettingsCountAggregateInputType = {
   passwordMinLength?: true
   sessionTimeoutMinutes?: true
   loginAttemptLimit?: true
-  requireAdminFactor?: true
+  requireAdminEmailOtp?: true
+  requireEmailOtp?: true
   publicRegistrationEnabled?: true
   registrationRequiresApproval?: true
   updatedAt?: true
@@ -333,7 +339,8 @@ export type SystemSettingsGroupByOutputType = {
   passwordMinLength: number
   sessionTimeoutMinutes: number
   loginAttemptLimit: number
-  requireAdminFactor: boolean
+  requireAdminEmailOtp: boolean
+  requireEmailOtp: boolean
   publicRegistrationEnabled: boolean
   registrationRequiresApproval: boolean | null
   updatedAt: Date
@@ -384,7 +391,8 @@ export type SystemSettingsWhereInput = {
   passwordMinLength?: Prisma.IntFilter<"SystemSettings"> | number
   sessionTimeoutMinutes?: Prisma.IntFilter<"SystemSettings"> | number
   loginAttemptLimit?: Prisma.IntFilter<"SystemSettings"> | number
-  requireAdminFactor?: Prisma.BoolFilter<"SystemSettings"> | boolean
+  requireAdminEmailOtp?: Prisma.BoolFilter<"SystemSettings"> | boolean
+  requireEmailOtp?: Prisma.BoolFilter<"SystemSettings"> | boolean
   publicRegistrationEnabled?: Prisma.BoolFilter<"SystemSettings"> | boolean
   registrationRequiresApproval?: Prisma.BoolNullableFilter<"SystemSettings"> | boolean | null
   updatedAt?: Prisma.DateTimeFilter<"SystemSettings"> | Date | string
@@ -412,7 +420,8 @@ export type SystemSettingsOrderByWithRelationInput = {
   passwordMinLength?: Prisma.SortOrder
   sessionTimeoutMinutes?: Prisma.SortOrder
   loginAttemptLimit?: Prisma.SortOrder
-  requireAdminFactor?: Prisma.SortOrder
+  requireAdminEmailOtp?: Prisma.SortOrder
+  requireEmailOtp?: Prisma.SortOrder
   publicRegistrationEnabled?: Prisma.SortOrder
   registrationRequiresApproval?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -443,7 +452,8 @@ export type SystemSettingsWhereUniqueInput = Prisma.AtLeast<{
   passwordMinLength?: Prisma.IntFilter<"SystemSettings"> | number
   sessionTimeoutMinutes?: Prisma.IntFilter<"SystemSettings"> | number
   loginAttemptLimit?: Prisma.IntFilter<"SystemSettings"> | number
-  requireAdminFactor?: Prisma.BoolFilter<"SystemSettings"> | boolean
+  requireAdminEmailOtp?: Prisma.BoolFilter<"SystemSettings"> | boolean
+  requireEmailOtp?: Prisma.BoolFilter<"SystemSettings"> | boolean
   publicRegistrationEnabled?: Prisma.BoolFilter<"SystemSettings"> | boolean
   registrationRequiresApproval?: Prisma.BoolNullableFilter<"SystemSettings"> | boolean | null
   updatedAt?: Prisma.DateTimeFilter<"SystemSettings"> | Date | string
@@ -471,7 +481,8 @@ export type SystemSettingsOrderByWithAggregationInput = {
   passwordMinLength?: Prisma.SortOrder
   sessionTimeoutMinutes?: Prisma.SortOrder
   loginAttemptLimit?: Prisma.SortOrder
-  requireAdminFactor?: Prisma.SortOrder
+  requireAdminEmailOtp?: Prisma.SortOrder
+  requireEmailOtp?: Prisma.SortOrder
   publicRegistrationEnabled?: Prisma.SortOrder
   registrationRequiresApproval?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -507,7 +518,8 @@ export type SystemSettingsScalarWhereWithAggregatesInput = {
   passwordMinLength?: Prisma.IntWithAggregatesFilter<"SystemSettings"> | number
   sessionTimeoutMinutes?: Prisma.IntWithAggregatesFilter<"SystemSettings"> | number
   loginAttemptLimit?: Prisma.IntWithAggregatesFilter<"SystemSettings"> | number
-  requireAdminFactor?: Prisma.BoolWithAggregatesFilter<"SystemSettings"> | boolean
+  requireAdminEmailOtp?: Prisma.BoolWithAggregatesFilter<"SystemSettings"> | boolean
+  requireEmailOtp?: Prisma.BoolWithAggregatesFilter<"SystemSettings"> | boolean
   publicRegistrationEnabled?: Prisma.BoolWithAggregatesFilter<"SystemSettings"> | boolean
   registrationRequiresApproval?: Prisma.BoolNullableWithAggregatesFilter<"SystemSettings"> | boolean | null
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"SystemSettings"> | Date | string
@@ -535,7 +547,8 @@ export type SystemSettingsCreateInput = {
   passwordMinLength?: number
   sessionTimeoutMinutes?: number
   loginAttemptLimit?: number
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean | null
   updatedAt?: Date | string
@@ -563,7 +576,8 @@ export type SystemSettingsUncheckedCreateInput = {
   passwordMinLength?: number
   sessionTimeoutMinutes?: number
   loginAttemptLimit?: number
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean | null
   updatedAt?: Date | string
@@ -591,7 +605,8 @@ export type SystemSettingsUpdateInput = {
   passwordMinLength?: Prisma.IntFieldUpdateOperationsInput | number
   sessionTimeoutMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   loginAttemptLimit?: Prisma.IntFieldUpdateOperationsInput | number
-  requireAdminFactor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireAdminEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publicRegistrationEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   registrationRequiresApproval?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -619,7 +634,8 @@ export type SystemSettingsUncheckedUpdateInput = {
   passwordMinLength?: Prisma.IntFieldUpdateOperationsInput | number
   sessionTimeoutMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   loginAttemptLimit?: Prisma.IntFieldUpdateOperationsInput | number
-  requireAdminFactor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireAdminEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publicRegistrationEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   registrationRequiresApproval?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -647,7 +663,8 @@ export type SystemSettingsCreateManyInput = {
   passwordMinLength?: number
   sessionTimeoutMinutes?: number
   loginAttemptLimit?: number
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean | null
   updatedAt?: Date | string
@@ -675,7 +692,8 @@ export type SystemSettingsUpdateManyMutationInput = {
   passwordMinLength?: Prisma.IntFieldUpdateOperationsInput | number
   sessionTimeoutMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   loginAttemptLimit?: Prisma.IntFieldUpdateOperationsInput | number
-  requireAdminFactor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireAdminEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publicRegistrationEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   registrationRequiresApproval?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -703,7 +721,8 @@ export type SystemSettingsUncheckedUpdateManyInput = {
   passwordMinLength?: Prisma.IntFieldUpdateOperationsInput | number
   sessionTimeoutMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   loginAttemptLimit?: Prisma.IntFieldUpdateOperationsInput | number
-  requireAdminFactor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireAdminEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireEmailOtp?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publicRegistrationEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   registrationRequiresApproval?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -731,7 +750,8 @@ export type SystemSettingsCountOrderByAggregateInput = {
   passwordMinLength?: Prisma.SortOrder
   sessionTimeoutMinutes?: Prisma.SortOrder
   loginAttemptLimit?: Prisma.SortOrder
-  requireAdminFactor?: Prisma.SortOrder
+  requireAdminEmailOtp?: Prisma.SortOrder
+  requireEmailOtp?: Prisma.SortOrder
   publicRegistrationEnabled?: Prisma.SortOrder
   registrationRequiresApproval?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -766,7 +786,8 @@ export type SystemSettingsMaxOrderByAggregateInput = {
   passwordMinLength?: Prisma.SortOrder
   sessionTimeoutMinutes?: Prisma.SortOrder
   loginAttemptLimit?: Prisma.SortOrder
-  requireAdminFactor?: Prisma.SortOrder
+  requireAdminEmailOtp?: Prisma.SortOrder
+  requireEmailOtp?: Prisma.SortOrder
   publicRegistrationEnabled?: Prisma.SortOrder
   registrationRequiresApproval?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -794,7 +815,8 @@ export type SystemSettingsMinOrderByAggregateInput = {
   passwordMinLength?: Prisma.SortOrder
   sessionTimeoutMinutes?: Prisma.SortOrder
   loginAttemptLimit?: Prisma.SortOrder
-  requireAdminFactor?: Prisma.SortOrder
+  requireAdminEmailOtp?: Prisma.SortOrder
+  requireEmailOtp?: Prisma.SortOrder
   publicRegistrationEnabled?: Prisma.SortOrder
   registrationRequiresApproval?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -863,7 +885,8 @@ export type SystemSettingsSelect<ExtArgs extends runtime.Types.Extensions.Intern
   passwordMinLength?: boolean
   sessionTimeoutMinutes?: boolean
   loginAttemptLimit?: boolean
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean
   updatedAt?: boolean
@@ -891,7 +914,8 @@ export type SystemSettingsSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   passwordMinLength?: boolean
   sessionTimeoutMinutes?: boolean
   loginAttemptLimit?: boolean
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean
   updatedAt?: boolean
@@ -919,7 +943,8 @@ export type SystemSettingsSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   passwordMinLength?: boolean
   sessionTimeoutMinutes?: boolean
   loginAttemptLimit?: boolean
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean
   updatedAt?: boolean
@@ -947,13 +972,14 @@ export type SystemSettingsSelectScalar = {
   passwordMinLength?: boolean
   sessionTimeoutMinutes?: boolean
   loginAttemptLimit?: boolean
-  requireAdminFactor?: boolean
+  requireAdminEmailOtp?: boolean
+  requireEmailOtp?: boolean
   publicRegistrationEnabled?: boolean
   registrationRequiresApproval?: boolean
   updatedAt?: boolean
 }
 
-export type SystemSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "systemName" | "companyName" | "email" | "phone" | "address" | "website" | "logo" | "logoMime" | "defaultLanguage" | "timeZone" | "dateFormat" | "hourCycle" | "numberFormat" | "displayCurrency" | "currencyDisplay" | "decimalFormat" | "thousandsSeparator" | "passwordMinLength" | "sessionTimeoutMinutes" | "loginAttemptLimit" | "requireAdminFactor" | "publicRegistrationEnabled" | "registrationRequiresApproval" | "updatedAt", ExtArgs["result"]["systemSettings"]>
+export type SystemSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "systemName" | "companyName" | "email" | "phone" | "address" | "website" | "logo" | "logoMime" | "defaultLanguage" | "timeZone" | "dateFormat" | "hourCycle" | "numberFormat" | "displayCurrency" | "currencyDisplay" | "decimalFormat" | "thousandsSeparator" | "passwordMinLength" | "sessionTimeoutMinutes" | "loginAttemptLimit" | "requireAdminEmailOtp" | "requireEmailOtp" | "publicRegistrationEnabled" | "registrationRequiresApproval" | "updatedAt", ExtArgs["result"]["systemSettings"]>
 
 export type $SystemSettingsPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SystemSettings"
@@ -980,7 +1006,8 @@ export type $SystemSettingsPayload<ExtArgs extends runtime.Types.Extensions.Inte
     passwordMinLength: number
     sessionTimeoutMinutes: number
     loginAttemptLimit: number
-    requireAdminFactor: boolean
+    requireAdminEmailOtp: boolean
+    requireEmailOtp: boolean
     publicRegistrationEnabled: boolean
     registrationRequiresApproval: boolean | null
     updatedAt: Date
@@ -1428,7 +1455,8 @@ export interface SystemSettingsFieldRefs {
   readonly passwordMinLength: Prisma.FieldRef<"SystemSettings", 'Int'>
   readonly sessionTimeoutMinutes: Prisma.FieldRef<"SystemSettings", 'Int'>
   readonly loginAttemptLimit: Prisma.FieldRef<"SystemSettings", 'Int'>
-  readonly requireAdminFactor: Prisma.FieldRef<"SystemSettings", 'Boolean'>
+  readonly requireAdminEmailOtp: Prisma.FieldRef<"SystemSettings", 'Boolean'>
+  readonly requireEmailOtp: Prisma.FieldRef<"SystemSettings", 'Boolean'>
   readonly publicRegistrationEnabled: Prisma.FieldRef<"SystemSettings", 'Boolean'>
   readonly registrationRequiresApproval: Prisma.FieldRef<"SystemSettings", 'Boolean'>
   readonly updatedAt: Prisma.FieldRef<"SystemSettings", 'DateTime'>

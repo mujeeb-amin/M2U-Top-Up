@@ -30,15 +30,18 @@ const securityDefaults = {
   passwordMinLength: 12,
   sessionTimeoutMinutes: 480,
   loginAttemptLimit: 10,
-  requireAdminFactor: false,
+  requireAdminEmailOtp: true,
+  requireEmailOtp: false,
   publicRegistrationEnabled: true,
   registrationRequiresApproval: null,
 };
 const securitySelect = Object.fromEntries(Object.keys(securityDefaults).map((key) => [key, true]));
 export const isDemoMode = () => String(process.env.DEMO_MODE ?? '').trim().toLowerCase() === 'true';
+const isProduction = () => process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 export function registrationStatus(settings) {
+  const registrationDefault = isProduction() ? 'false' : 'true';
   const registrationBlockedByEnvironment = isDemoMode() ||
-    String(process.env.PUBLIC_REGISTRATION_ENABLED ?? 'true').trim().toLowerCase() !== 'true';
+    String(process.env.PUBLIC_REGISTRATION_ENABLED ?? registrationDefault).trim().toLowerCase() !== 'true';
   const approvalEnv = process.env.REGISTRATION_REQUIRE_ADMIN_APPROVAL?.trim().toLowerCase();
   const approvalRequiredByEnvironment = approvalEnv !== undefined && approvalEnv !== 'false';
   return {
@@ -50,7 +53,8 @@ export function registrationStatus(settings) {
 }
 
 export async function readSecuritySettings(db) {
-  return await db.systemSettings.findUnique({ where: { id: 1 }, select: securitySelect }) ?? securityDefaults;
+  const settings = await db.systemSettings.findUnique({ where: { id: 1 }, select: securitySelect }) ?? securityDefaults;
+  return { ...settings, requireAdminEmailOtp: true };
 }
 
 export function needsSettingsReauthentication(body) {
@@ -76,6 +80,7 @@ function invalid(field) {
 
 function view(row) {
   const fields = Object.fromEntries(Object.keys(defaults).map((key) => [key, row?.[key] ?? defaults[key]]));
+  fields.requireAdminEmailOtp = true;
   return {
     ...fields,
     registration: registrationStatus(fields),
@@ -105,6 +110,7 @@ function validatePreference(key, value) {
 }
 
 function validateSecurity(key, value) {
+  if (key === 'requireAdminEmailOtp' && value !== true) invalid(key);
   if (Object.hasOwn(securityRanges, key)) {
     const [min, max] = securityRanges[key];
     if (!Number.isInteger(value) || value < min || value > max) invalid(key);
@@ -141,7 +147,10 @@ function validateText(key, value) {
   const text = value.trim();
   if ((key === 'systemName' || key === 'companyName') && !text) invalid(key);
   if (key === 'email' && text && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) invalid(key);
-  if (key === 'phone' && text && !/^\+?[0-9][0-9 ().-]{5,30}$/.test(text)) invalid(key);
+  if (key === 'phone' && text) {
+    const digits = text.replace(/\D/g, '');
+    if (!/^\+?[0-9](?:[0-9 ().-]*[0-9])?$/.test(text) || digits.length < 7 || digits.length > 15) invalid(key);
+  }
   if (key === 'website' && text) {
     let url;
     try { url = new URL(text); } catch { invalid(key); }
@@ -153,7 +162,7 @@ function validateText(key, value) {
 export async function updateSettings(tx, audit, actor, body, reauthenticate) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('body');
   const sensitive = needsSettingsReauthentication(body);
-  const keys = Object.keys(body).filter((key) => !sensitive || !['password', 'factor'].includes(key));
+  const keys = Object.keys(body).filter((key) => !sensitive || key !== 'password');
   if (!keys.length || keys.some((key) => key !== 'logo' && !Object.hasOwn(defaults, key))) invalid('body');
 
   const data = {};
@@ -172,7 +181,12 @@ export async function updateSettings(tx, audit, actor, body, reauthenticate) {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     if (sensitive) {
       const old = await readSecuritySettings(db);
-      await reauthenticate(db, current, old.requireAdminFactor || data.requireAdminFactor === true);
+      await reauthenticate(db, current, old.requireAdminEmailOtp || data.requireAdminEmailOtp === true);
+      if (data.requireEmailOtp === true && !old.requireEmailOtp) {
+        // Existing password-only sessions must not survive enabling OTP.
+        await db.session.deleteMany({ where: { user: { role: { not: 'ADMIN' } } } });
+        await db.loginChallenge.deleteMany({});
+      }
       if (data.sessionTimeoutMinutes < old.sessionTimeoutMinutes) {
         // Persist the shorter expiry so a later policy increase cannot revive an expired session.
         await db.$executeRaw`

@@ -1,3 +1,5 @@
+import { qaLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,9 +14,9 @@ import { readdirSync } from 'node:fs';
 import dotenv from 'dotenv';
 import process from 'node:process';
 import console from 'node:console';
-const fetch = globalThis.fetch;
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+assertQaDatabaseEnvironment(process.env);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { Client } = createRequire(import.meta.url)('pg');
 const source = new URL(process.env.DATABASE_URL);
@@ -23,7 +25,7 @@ const maintenanceUrl = new URL(source); maintenanceUrl.pathname = '/postgres';
 const qaUrl = new URL(source); qaUrl.pathname = `/${name}`;
 const email = `admin-${randomUUID().slice(0, 8)}@stock-qa.test`;
 const password = `${randomBytes(22).toString('hex')}Qa!`;
-const env = { ...process.env, DATABASE_URL: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4014', FRONTEND_ORIGIN: 'http://127.0.0.1:5181', TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex') };
+const env = { ...process.env, DATABASE_URL: qaUrl.toString(), DATABASE_URL_UNPOOLED: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4014', FRONTEND_ORIGIN: 'http://127.0.0.1:5181', EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex') };
 const run = (command, args) => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed: ${result.status}`);
@@ -39,7 +41,7 @@ try {
   const base = 'http://127.0.0.1:4014/api/v1';
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
+    try { if ((await qaFetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
     if (api.exitCode !== null) throw Error('Isolated API exited during startup');
     await delay(100);
   }
@@ -49,16 +51,16 @@ try {
   const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
   assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
-    const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await qaFetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
     return data;
   };
-  const admin = (await request('POST', 'login', { email, password })).token;
+  const admin = (await qaLogin(base, email, password)).token;
 
   const secondPassword = `${randomBytes(16).toString('hex')}Qa!`;
   const second = await request('POST', 'users', { name: 'Independent closer', email: `second-${randomUUID()}@period.test`, password: secondPassword, role: 'ADMIN' }, admin, 201);
-  const independent = (await request('POST', 'login', { email: second.email, password: secondPassword })).token;
+  const independent = (await qaLogin(base, second.email, secondPassword)).token;
   const bounds = { startsAt: '2001-01-01', endsAt: '2001-02-01', reason: 'Synthetic period plan' };
   const plan = await request('POST', 'periods', bounds, admin, 201);
   await request('POST', 'periods', bounds, admin, 409);
@@ -73,7 +75,7 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM "AccountingPeriod"')).rows[0].n, 0);
   await db.query('UPDATE "ApprovalRequest" SET status=$1 WHERE id=$2', ['CANCELLED', pendingId]);
   const closeResults = await Promise.all([independent, independent].map(async (token) => {
-    const response = await fetch(`${base}/periods/close`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(bounds) });
+    const response = await qaFetch(`${base}/periods/close`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(bounds) });
     return { status: response.status, body: await response.json() };
   }));
   assert.deepEqual(closeResults.map((result) => result.status).sort(), [201, 409]);
@@ -98,7 +100,7 @@ try {
   const journalId = randomUUID();
   await writer.query('INSERT INTO "Journal" (id,reference,kind,currency,"actorId","createdAt") VALUES ($1,$2,$3,$4,$5,$6)', [journalId, randomUUID(), 'CAPITAL', 'AFN', second.id, new Date('2002-01-03T00:00:00Z')]);
   for (const [account, debit, credit] of [['CASH', 100, 0], ['CAPITAL', 0, 100]]) await writer.query('INSERT INTO "JournalLine" (id,"journalId",account,debit,credit) VALUES ($1,$2,$3,$4,$5)', [randomUUID(), journalId, account, debit, credit]);
-  const racingClose = fetch(`${base}/periods/close`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${independent}` }, body: JSON.stringify(raceBounds) });
+  const racingClose = qaFetch(`${base}/periods/close`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${independent}` }, body: JSON.stringify(raceBounds) });
   await writer.query('COMMIT'); await writer.end();
   const raceResponse = await racingClose;
   const raceBody = await raceResponse.json();

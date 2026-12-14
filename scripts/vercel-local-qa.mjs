@@ -41,7 +41,7 @@ try {
     DEMO_MODE: 'false',
     ADMIN_EMAIL: adminEmail,
     ADMIN_PASSWORD: adminPassword,
-    TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+
     NODE_ENV: 'production',
     VERCEL: '1',
   });

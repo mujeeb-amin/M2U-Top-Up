@@ -1,3 +1,5 @@
+import { qaLogin, qaBrowserLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -10,9 +12,9 @@ import { chromium } from 'playwright';
 import dotenv from 'dotenv';
 import process from 'node:process';
 import console from 'node:console';
-const fetch = globalThis.fetch;
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+assertQaDatabaseEnvironment(process.env);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { Client } = createRequire(import.meta.url)('pg');
 const source = new URL(process.env.DATABASE_URL);
@@ -21,7 +23,7 @@ const maintenanceUrl = new URL(source); maintenanceUrl.pathname = '/postgres';
 const qaUrl = new URL(source); qaUrl.pathname = `/${name}`;
 const email = `admin-${randomUUID().slice(0, 8)}@stock-qa.test`;
 const password = `${randomBytes(22).toString('hex')}Qa!`;
-const env = { ...process.env, DATABASE_URL: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4013', FRONTEND_ORIGIN: 'http://127.0.0.1:5181', TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex') };
+const env = { ...process.env, DATABASE_URL: qaUrl.toString(), DATABASE_URL_UNPOOLED: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4013', FRONTEND_ORIGIN: 'http://127.0.0.1:5181', EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex') };
 const run = (command, args) => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed: ${result.status}`);
@@ -37,7 +39,7 @@ try {
   const base = 'http://127.0.0.1:4013/api/v1';
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
+    try { if ((await qaFetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
     if (api.exitCode !== null) throw Error('Isolated API exited during startup');
     await delay(100);
   }
@@ -47,20 +49,20 @@ try {
   const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
   assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
-    const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await qaFetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
     return data;
   };
-  const admin = (await request('POST', 'login', { email, password })).token;
+  const admin = (await qaLogin(base, email, password)).token;
   const tag = randomUUID().slice(0, 8);
   const key = (suffix) => `QA-${tag}-${suffix}`;
   const managerPassword = `${tag}ManagerQa!123`;
   const managerUser = await request('POST', 'users', { name: 'Stock Approver', email: `${tag}@manager.test`, password: managerPassword, role: 'MANAGER' }, admin, 201);
-  const manager = (await request('POST', 'login', { email: managerUser.email, password: managerPassword })).token;
+  const manager = (await qaLogin(base, managerUser.email, managerPassword)).token;
   const accountantPassword = `${tag}AccountantQa!123`;
   const accountantUser = await request('POST', 'users', { name: 'Stock Accountant', email: `${tag}@accountant.test`, password: accountantPassword, role: 'ACCOUNTANT' }, admin, 201);
-  const accountant = (await request('POST', 'login', { email: accountantUser.email, password: accountantPassword })).token;
+  const accountant = (await qaLogin(base, accountantUser.email, accountantPassword)).token;
   const branch = await request('POST', 'branches', { name: key('Branch'), code: key('BR') }, admin, 201);
   const network = await request('POST', 'networks', { name: key('Network'), code: key('NET'), lowStock: '0' }, admin, 201);
   const sim = await request('POST', 'sims', { number: `93${Date.now()}9`, networkId: network.id }, admin, 201);
@@ -76,7 +78,7 @@ try {
   assert.equal(shortage.status, 'PENDING'); assert.deepEqual(await stockRow(), initial); assert.equal(await count('Journal'), journals); assert.equal(await count('Movement'), movements);
   await request('POST', `approvals/${shortage.id}/approve`, { reason: 'Self approval' }, admin, 403);
   await request('POST', `approvals/${shortage.id}/approve`, { reason: 'Unauthorized' }, accountant, 403);
-  const [one, two] = await Promise.all([fetch(`${base}/approvals/${shortage.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Count verified' }) }), fetch(`${base}/approvals/${shortage.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Concurrent duplicate' }) })]);
+  const [one, two] = await Promise.all([qaFetch(`${base}/approvals/${shortage.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Count verified' }) }), qaFetch(`${base}/approvals/${shortage.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Concurrent duplicate' }) })]);
   assert.deepEqual([one.status, two.status].sort(), [200, 409]);
   assert.equal((await stockRow()).available, '9800'); assert.equal(await count('Journal'), journals + 1); assert.equal(await count('Movement'), movements + 1);
   const lines = await db.query('SELECT l.account, l.debit::text, l.credit::text FROM "JournalLine" l JOIN "Journal" j ON j.id=l."journalId" WHERE j.reference=$1', [shortage.reference]);
@@ -114,7 +116,7 @@ try {
   vite = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5181', '--strictPort'], { cwd: join(root, 'frontend'), env: { ...env, VITE_API_BASE_URL: base }, stdio: 'ignore' });
   let webReady = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch('http://127.0.0.1:5181')).ok) { webReady = true; break; } } catch { /* Vite is starting */ }
+    try { if ((await qaFetch('http://127.0.0.1:5181')).ok) { webReady = true; break; } } catch { /* Vite is starting */ }
     if (vite.exitCode !== null) throw Error('Isolated browser server exited during startup');
     await delay(100);
   }
@@ -124,9 +126,7 @@ try {
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
   await adminPage.goto('http://127.0.0.1:5181');
-  await adminPage.locator('input[name="email"]').fill(email);
-  await adminPage.locator('input[name="password"]').fill(password);
-  await adminPage.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(adminPage, email, password);
   await adminPage.locator('.hero').waitFor();
   await adminPage.locator('aside nav button[title="Stock Adjustments"]').click();
   await adminPage.getByRole('button', { name: 'New Stock Adjustment' }).click();
@@ -156,9 +156,7 @@ try {
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
   await managerPage.goto('http://127.0.0.1:5181');
-  await managerPage.locator('input[name="email"]').fill(managerUser.email);
-  await managerPage.locator('input[name="password"]').fill(managerPassword);
-  await managerPage.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(managerPage, managerUser.email, managerPassword);
   await managerPage.locator('.hero').waitFor();
   await managerPage.locator('aside nav button[title="Stock Adjustments"]').click();
   await managerPage.getByText(browserReference, { exact: true }).waitFor();
@@ -193,7 +191,7 @@ try {
   const branchB = await request('POST', 'branches', { name: key('Branch B'), code: key('BRB') }, admin, 201);
   const scopedPassword = `${tag}ScopedQa!123`;
   const scopedUser = await request('POST', 'users', { name: 'Other branch manager', email: `${tag}@branch.test`, password: scopedPassword, role: 'BRANCH_MANAGER', branchId: branchB.id }, admin, 201);
-  const scopedToken = (await request('POST', 'login', { email: scopedUser.email, password: scopedPassword })).token;
+  const scopedToken = (await qaLogin(base, scopedUser.email, scopedPassword)).token;
   await request('POST', 'stock-adjustments', { stockId: stock.id, actualBalance: '101', reference: key('CrossBranch'), reason: 'Forbidden cross branch' }, scopedToken, 403);
   await request('GET', `stock-adjustments/${shortage.id}`, null, scopedToken, 403);
   const agency = await request('POST', 'agencies', { name: key('Agency'), code: key('AG'), branchId: branch.id }, admin, 201);
@@ -202,7 +200,7 @@ try {
   assert.deepEqual((await db.query('SELECT "branchId", "agencyId" FROM "Journal" WHERE reference=$1', [`PURCHASE:${key('AgencyPurchase')}`])).rows[0], { branchId: branch.id, agencyId: agency.id });
   const agencyPassword = `${tag}AgencyQa!123`;
   const agencyUser = await request('POST', 'users', { name: 'Scoped agency counter', email: `${tag}@agency.test`, password: agencyPassword, role: 'AGENCY', agencyId: agency.id }, admin, 201);
-  const agencyToken = (await request('POST', 'login', { email: agencyUser.email, password: agencyPassword })).token;
+  const agencyToken = (await qaLogin(base, agencyUser.email, agencyPassword)).token;
   await request('POST', 'stock-adjustments', { stockId: stock.id, actualBalance: '101', reference: key('CrossAgency'), reason: 'Forbidden cross agency' }, agencyToken, 403);
   const agencyAdjustment = await request('POST', 'stock-adjustments', { stockId: agencyStock.id, actualBalance: '9', reference: key('AgencyAdjustment'), reason: 'Scoped physical count' }, agencyToken, 201);
   assert.equal((await request('GET', `stock-adjustments/${agencyAdjustment.id}`, null, agencyToken)).cost, undefined);

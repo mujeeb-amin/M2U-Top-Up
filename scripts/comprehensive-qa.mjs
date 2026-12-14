@@ -3,14 +3,15 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer as createTcpServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import process from 'node:process';
 import console from 'node:console';
 import assert from 'node:assert/strict';
 import dotenv from 'dotenv';
 import { chromium } from 'playwright';
-import { decodeBase32, totpCode } from '../backend/src/totp.js';
 import { balance } from '../backend/src/finance.js';
 import sharp from 'sharp';
 
@@ -18,19 +19,76 @@ dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const { Client } = require('pg');
-const qaName = `m2u_qa_codex_${randomUUID().slice(0, 8)}`;
+const prismaCli = join(root, 'node_modules', 'prisma', 'build', 'index.js');
+const prismaConfig = join(root, 'backend', 'prisma7.config.ts');
+if (!existsSync(prismaCli)) throw Error('Local Prisma CLI is missing; install the reviewed lockfile before running QA.');
+if (!process.env.DATABASE_URL) throw Error('DATABASE_URL is required for isolated QA.');
+if (process.env.QA_DATABASE_NAME || process.env.QA_DB_NAME)
+  throw Error('QA database name overrides are disabled; the harness always creates a fresh database.');
+for (const [label, value] of [['DATABASE_URL', process.env.DATABASE_URL], ['DATABASE_URL_UNPOOLED', process.env.DATABASE_URL_UNPOOLED]]) {
+  if (!value) continue;
+  let parsed;
+  try { parsed = new URL(value); } catch { throw Error(`${label} is invalid; refusing database QA.`); }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!['localhost', '127.0.0.1', '::1'].includes(host) || /neon/i.test(`${host}${parsed.pathname}`))
+    throw Error(`${label} must use loopback PostgreSQL; remote databases are blocked.`);
+}
+const qaName = `m2u_qa_codex_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+if (!/^m2u_qa_codex_[a-f0-9]{12}$/.test(qaName) || qaName === 'm2u_topup')
+  throw Error('Generated QA database name failed the isolation guard.');
 const adminUrl = new URL(process.env.DATABASE_URL);
 adminUrl.pathname = '/postgres';
+let qaCreated = false;
+let qaDropped = false;
 const pg = new Client({ connectionString: adminUrl.toString() });
 await pg.connect();
-if (
-  !(await pg.query('select 1 from pg_database where datname=$1', [qaName]))
-    .rowCount
-)
+try {
+  const adminDatabase = await pg.query('SELECT current_database() AS name');
+  if (adminDatabase.rows[0]?.name !== 'postgres') throw Error('Admin session is not on postgres; refusing database QA.');
+  const collision = await pg.query('SELECT 1 FROM pg_database WHERE datname=$1', [qaName]);
+  if (collision.rowCount) throw Error('Fresh QA database name already exists; refusing to reuse it.');
   await pg.query(`CREATE DATABASE "${qaName}"`);
-await pg.end();
+  qaCreated = true;
+} finally {
+  await pg.end();
+}
+async function removeQaDatabase() {
+  if (!qaCreated || qaDropped) return;
+  const cleanup = new Client({ connectionString: adminUrl.toString() });
+  await cleanup.connect();
+  try {
+    const current = await cleanup.query('SELECT current_database() AS name');
+    if (current.rows[0]?.name !== 'postgres') throw Error('Cleanup connection is not on postgres; refusing QA database removal.');
+    let activeCount = 1;
+    for (let attempt = 0; attempt < 300 && activeCount; attempt++) {
+      const active = await cleanup.query(
+        'SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=$1 AND pid<>pg_backend_pid()',
+        [qaName],
+      );
+      activeCount = active.rows[0]?.count ?? 0;
+      if (activeCount) await sleep(100);
+    }
+    if (activeCount) throw Error('Active QA connections remain; refusing to force-drop the isolated database.');
+    await cleanup.query(`DROP DATABASE "${qaName}"`);
+    const remaining = await cleanup.query('SELECT 1 FROM pg_database WHERE datname=$1', [qaName]);
+    if (remaining.rowCount) throw Error('Isolated QA database cleanup could not be verified.');
+    qaDropped = true;
+  } finally {
+    await cleanup.end();
+  }
+}
 const qaUrl = new URL(process.env.DATABASE_URL);
 qaUrl.pathname = `/${qaName}`;
+process.env.DATABASE_URL = qaUrl.toString();
+process.env.DATABASE_URL_UNPOOLED = qaUrl.toString();
+const isolatedCheck = new Client({ connectionString: qaUrl.toString() });
+await isolatedCheck.connect();
+try {
+  const connectedDatabase = await isolatedCheck.query('SELECT current_database() AS name');
+  if (connectedDatabase.rows[0]?.name !== qaName) throw Error('Isolated database connection guard failed.');
+} finally {
+  await isolatedCheck.end();
+}
 const reservedPorts = new Set();
 async function freePort() {
   for (;;) {
@@ -54,16 +112,16 @@ const apiBase = `http://127.0.0.1:${apiPort}/api/v1`;
 const webBase = `http://127.0.0.1:${webPort}`;
 const qaPassword = `${randomBytes(20).toString('hex')}Q!`;
 const qaEmail = `admin-${randomUUID().slice(0, 8)}@qa.afghanpower.test`;
-process.env.DATABASE_URL = qaUrl.toString();
 const qaEnv = {
   ...process.env,
   DATABASE_URL: qaUrl.toString(),
+  DATABASE_URL_UNPOOLED: qaUrl.toString(),
   ADMIN_EMAIL: qaEmail,
   ADMIN_PASSWORD: qaPassword,
   PORT: String(apiPort),
   FRONTEND_ORIGIN: webBase,
   VITE_API_BASE_URL: apiBase,
-  TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+  EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex'),
 };
 function run(command, args, env = qaEnv) {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
@@ -72,32 +130,30 @@ function run(command, args, env = qaEnv) {
       `${command} failed (${result.status ?? result.error?.message})`,
     );
 }
-run('cmd.exe', [
-  '/d',
-  '/s',
-  '/c',
-  'npm.cmd exec --workspace backend -- prisma migrate deploy --config prisma7.config.ts',
-]);
-run(process.execPath, ['--test', 'backend/scripts/finance.test.js']);
-run(process.execPath, ['--test', 'backend/scripts/totp.test.js']);
-run(process.execPath, ['--test', 'backend/scripts/commission.test.js']);
-run('cmd.exe', [
-  '/d',
-  '/s',
-  '/c',
-  'npm.cmd run db:generate --workspace backend',
-]);
-run('cmd.exe', [
-  '/d',
-  '/s',
-  '/c',
-  'npm.cmd exec --workspace backend -- prisma validate --config prisma7.config.ts',
-]);
-// Build the exact frontend served during browser QA, pointed only at the isolated QA API.
-run('cmd.exe', ['/d', '/s', '/c', 'npm.cmd run build'], qaEnv);
-const { passwordHash } = await import('../backend/src/business.js');
-const { prisma } =
-  await import('../backend/src/infrastructure/database/prisma.js');
+let prisma;
+let passwordHash;
+try {
+  run(process.execPath, [prismaCli, 'migrate', 'deploy', '--config', prismaConfig]);
+  run(process.execPath, ['--test', 'backend/scripts/finance.test.js']);
+  run(process.execPath, ['--test', 'backend/scripts/commission.test.js']);
+  run(process.execPath, [prismaCli, 'generate', '--config', prismaConfig]);
+  run(process.execPath, [prismaCli, 'validate', '--config', prismaConfig]);
+  // Build the exact frontend served during browser QA, pointed only at the isolated QA API.
+  const frontendRoot = join(root, 'frontend');
+  const viteBuild = spawnSync(
+    process.execPath,
+    [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'],
+    { cwd: frontendRoot, env: qaEnv, stdio: 'inherit' },
+  );
+  if (viteBuild.status !== 0) throw Error(`Isolated frontend build failed (${viteBuild.status ?? viteBuild.error?.message}).`);
+  const builtAssets = await readdir(join(frontendRoot, 'dist', 'assets'));
+  const builtJavaScript = await Promise.all(
+    builtAssets.filter((name) => name.endsWith('.js')).map((name) => readFile(join(frontendRoot, 'dist', 'assets', name), 'utf8')),
+  );
+  if (!builtJavaScript.some((asset) => asset.includes(apiBase)))
+    throw Error('Built QA frontend is not bound to its isolated API URL; refusing browser QA.');
+  ({ passwordHash } = await import('../backend/src/business.js'));
+  ({ prisma } = await import('../backend/src/infrastructure/database/prisma.js'));
 await prisma.user.upsert({
   where: { email: qaEmail },
   update: {
@@ -123,7 +179,12 @@ await prisma.branch.upsert({
   update: {},
   create: { name: 'QA Headquarters', code: 'HQ' },
 });
-await prisma.$disconnect();
+  await prisma.$disconnect();
+} catch (error) {
+  if (prisma) await prisma.$disconnect().catch(() => {});
+  await removeQaDatabase();
+  throw error;
+}
 let api = spawn(process.execPath, ['backend/src/server.js'], {
   cwd: root,
   env: qaEnv,
@@ -145,9 +206,11 @@ const web = spawn(
     stdio: 'ignore',
   },
 );
-const stop = () => {
-  if (api && api.exitCode === null) api.kill();
-  web.kill();
+const stop = async () => {
+  const children = [api, web].filter((child) => child && child.exitCode === null);
+  const exits = children.map((child) => new Promise((resolveExit) => child.once('exit', resolveExit)));
+  for (const child of children) child.kill();
+  await Promise.all(exits);
 };
 try {
   let ready = false;
@@ -1725,8 +1788,9 @@ try {
     admin,
   );
   if (process.env.SALES_APPROVAL_ONLY === '1') {
-    stop();
+    await stop();
     await prisma.$disconnect();
+    await removeQaDatabase();
     console.log(`PASS targeted sale approval ${qaName}`);
     process.exit(0);
   }
@@ -3067,216 +3131,6 @@ try {
     },
     admin,
   );
-  const factorPassword = `${tag}FactorUser!123`;
-  const factorUser = await request(
-    'POST',
-    'users',
-    {
-      name: key('Factor user'),
-      email: `factor-${tag}@qa.test`,
-      password: factorPassword,
-      role: 'AUDITOR',
-    },
-    admin,
-    201,
-  );
-  const factorToken = (
-    await request(
-      'POST',
-      'login',
-      {
-        email: factorUser.email,
-        password: factorPassword,
-      },
-      null,
-    )
-  ).token;
-  const enrolled = await request(
-    'POST',
-    'me/2fa/enroll',
-    { password: factorPassword },
-    factorToken,
-  );
-  assert(enrolled.uri.startsWith('otpauth://totp/'));
-  assert(!enrolled.uri.includes(factorPassword));
-  const seed = decodeBase32(enrolled.secret);
-  const confirmationStep = Math.floor(Date.now() / 30000);
-  const confirmation = await request(
-    'POST',
-    'me/2fa/confirm',
-    {
-      code: totpCode(seed, confirmationStep),
-    },
-    factorToken,
-  );
-  assert.equal(confirmation.recoveryCodes.length, 10);
-  assert.equal(
-    (await request('GET', 'me/2fa', null, factorToken)).recoveryCodesRemaining,
-    10,
-  );
-  const sessionsBeforeChallenge = await prisma.session.count({
-    where: { userId: factorUser.id },
-  });
-  await request(
-    'POST',
-    'login',
-    { email: factorUser.email, password: `${factorPassword}-wrong` },
-    null,
-    401,
-  );
-  const loginChallenge = await request(
-    'POST',
-    'login',
-    { email: factorUser.email, password: factorPassword },
-    null,
-    202,
-  );
-  assert.equal(loginChallenge.twoFactorRequired, true);
-  assert.equal(loginChallenge.token, undefined);
-  assert.equal(
-    await prisma.session.count({ where: { userId: factorUser.id } }),
-    sessionsBeforeChallenge,
-    'valid password alone must not create a session for a 2FA user',
-  );
-  const recentSteps = new Set([
-    totpCode(seed, Math.floor(Date.now() / 30000) + 1),
-    totpCode(seed, Math.floor(Date.now() / 30000)),
-    totpCode(seed, Math.floor(Date.now() / 30000) - 1),
-  ]);
-  let invalidTotp = '000000';
-  while (recentSteps.has(invalidTotp))
-    invalidTotp = String((Number(invalidTotp) + 1) % 1_000_000).padStart(6, '0');
-  await request(
-    'POST',
-    'login/verify-2fa',
-    { challenge: loginChallenge.challenge, factor: invalidTotp },
-    null,
-    401,
-  );
-  const recovered = await request(
-    'POST',
-    'login/verify-2fa',
-    { challenge: loginChallenge.challenge, factor: confirmation.recoveryCodes[0] },
-    null,
-  );
-  assert(recovered.token, 'a valid recovery code should finish the challenge');
-  const replayChallenge = await request(
-    'POST',
-    'login',
-    { email: factorUser.email, password: factorPassword },
-    null,
-    202,
-  );
-  await request(
-    'POST',
-    'login/verify-2fa',
-    { challenge: replayChallenge.challenge, factor: confirmation.recoveryCodes[0] },
-    null,
-    401,
-  );
-  const recoveredAgain = await request(
-    'POST',
-    'login/verify-2fa',
-    { challenge: replayChallenge.challenge, factor: confirmation.recoveryCodes[1] },
-    null,
-  );
-  assert(recoveredAgain.token, 'a fresh recovery code should finish a fresh challenge');
-  while (Math.floor(Date.now() / 30000) <= confirmationStep)
-    await sleep(50);
-  const authenticatorChallenge = await request(
-    'POST',
-    'login',
-    { email: factorUser.email, password: factorPassword },
-    null,
-    202,
-  );
-  const authenticatorLogin = await request(
-    'POST',
-    'login/verify-2fa',
-    {
-      challenge: authenticatorChallenge.challenge,
-      factor: totpCode(seed, Math.floor(Date.now() / 30000)),
-    },
-    null,
-  );
-  assert(authenticatorLogin.token, 'a valid TOTP code should finish the challenge');
-  const loginBrowser = await chromium.launch({
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    headless: true,
-    args: ['--no-first-run', '--disable-extensions'],
-  });
-  try {
-    const loginPage = await loginBrowser.newPage();
-    await loginPage.goto(`${webBase}/`);
-    await loginPage.getByRole('heading', { name: 'M2U & Top-Up' }).waitFor();
-    await loginPage.getByText('Afghan Power', { exact: true }).waitFor();
-    assert.equal(await loginPage.locator('input[name="factor"]').count(), 0);
-    await loginPage.locator('input[name="email"]').fill(factorUser.email);
-    await loginPage.locator('input[name="password"]').fill(factorPassword);
-    await loginPage.getByRole('button', { name: 'Sign in' }).click();
-    const loginFactor = loginPage.locator('input[name="factor"]');
-    await loginFactor.waitFor();
-    await loginPage.getByRole('button', { name: 'Back to sign in' }).click();
-    await loginFactor.waitFor({ state: 'detached' });
-    await loginPage.locator('input[name="email"]').fill(factorUser.email);
-    await loginPage.locator('input[name="password"]').fill(factorPassword);
-    await loginPage.getByRole('button', { name: 'Sign in' }).click();
-    await loginFactor.waitFor();
-    await loginFactor.fill('NOT-A-VALID-CODE');
-    await loginPage.getByRole('button', { name: 'Verify' }).click();
-    await loginPage.getByRole('alert').waitFor();
-    await loginFactor.fill(confirmation.recoveryCodes[2]);
-    await loginPage.getByRole('button', { name: 'Verify' }).click();
-    await loginPage.locator('.hero').waitFor();
-    assert.equal(await loginPage.locator('.hero').count(), 1);
-  } finally {
-    await loginBrowser.close();
-  }
-  console.log('Two-factor login browser flow passed: hidden initial field, back, invalid code, recovery code.');
-  const recoveredToken = authenticatorLogin.token;
-  await request(
-    'POST',
-    'me/password',
-    {
-      currentPassword: factorPassword,
-      password: `${tag}NewFactorPass!123`,
-    },
-    recoveredToken,
-    401,
-  );
-  await request(
-    'POST',
-    'me/password',
-    {
-      currentPassword: factorPassword,
-      password: `${tag}NewFactorPass!123`,
-      factor: confirmation.recoveryCodes[3],
-    },
-    recoveredToken,
-  );
-  await request('GET', 'me', null, factorToken, 401);
-  await request(
-    'POST',
-    'me/2fa/disable',
-    {
-      password: `${tag}NewFactorPass!123`,
-      factor: confirmation.recoveryCodes[4],
-    },
-    recoveredToken,
-  );
-  assert.equal(
-    (await request('GET', 'me/2fa', null, recoveredToken)).enabled,
-    false,
-  );
-  await request(
-    'POST',
-    'login',
-    {
-      email: factorUser.email,
-      password: `${tag}NewFactorPass!123`,
-    },
-    null,
-  );
   const uiPendingExpense = await request(
     'POST',
     'finance',
@@ -4275,54 +4129,6 @@ try {
         try { return (await globalThis.fetch(`${baseUrl}/health`, { cache: 'no-store' })).ok; }
         catch { return false; }
       }, apiBase);
-      const factorPage = await context.newPage();
-      factorPage.on('pageerror', (error) => failures.push(error.message));
-      await factorPage.goto(`${webBase}/`);
-      assert.equal(await factorPage.locator('input[name="factor"]').count(), 0);
-      await factorPage.locator('input[name="email"]').fill(factorUser.email);
-      await factorPage
-        .locator('input[name="password"]')
-        .fill(`${tag}NewFactorPass!123`);
-      await factorPage.getByRole('button', { name: 'Sign in' }).click();
-      await factorPage.locator('.hero').waitFor();
-      await factorPage.getByRole('button', { name: 'My profile' }).click();
-      await factorPage
-        .getByRole('button', { name: 'Two-factor security' })
-        .click();
-      const factorDialog = factorPage.getByRole('dialog', {
-        name: 'Two-factor security',
-      });
-      await factorDialog
-        .locator('input[name="password"]')
-        .fill(`${tag}NewFactorPass!123`);
-      await factorDialog
-        .getByRole('button', { name: 'Set up authenticator' })
-        .click();
-      const shownSecret = await factorDialog.locator('code').innerText();
-      await factorDialog
-        .locator('input[name="code"]')
-        .fill(
-          totpCode(decodeBase32(shownSecret), Math.floor(Date.now() / 30000)),
-        );
-      await factorDialog.getByRole('button', { name: 'Confirm setup' }).click();
-      const shownRecoveryCode = (await factorDialog.locator('pre').innerText())
-        .trim()
-        .split(/\s+/)[0];
-      await factorDialog.locator('button[aria-label="Cancel"]').click();
-      await factorPage.getByRole('button', { name: 'Sign out' }).click();
-      await factorPage.locator('input[name="email"]').fill(factorUser.email);
-      await factorPage
-        .locator('input[name="password"]')
-        .fill(`${tag}NewFactorPass!123`);
-      await factorPage.getByRole('button', { name: 'Sign in' }).click();
-      const loginFactor = factorPage.locator('input[name="factor"]');
-      await loginFactor.waitFor();
-      await loginFactor.fill('NOT-A-VALID-CODE');
-      await factorPage.getByRole('button', { name: 'Verify' }).click();
-      await factorPage.getByRole('alert').waitFor();
-      await loginFactor.fill(shownRecoveryCode);
-      await factorPage.getByRole('button', { name: 'Verify' }).click();
-      await factorPage.locator('.hero').waitFor();
       const currentDate = new Date().toISOString().slice(0, 10);
       const nextDate = new Date(
         new Date(`${currentDate}T00:00:00.000Z`).getTime() + 86400000,
@@ -4476,7 +4282,8 @@ try {
     await browser.close();
   }
 } finally {
-  stop();
+  await stop();
+  await removeQaDatabase();
 }
 async function expectRowClass(row, cls) {
   await row.waitFor();

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Icon } from './Visuals.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { SidebarBrand } from './SidebarBrand.jsx';
@@ -16,6 +16,8 @@ import StockAdjustments from './StockAdjustments.jsx';
 import LegacyLedgerReconciliation from './LegacyLedgerReconciliation.jsx';
 import SystemSettings, { ReauthenticationFields } from './SystemSettings.jsx';
 import NotificationCenter from './NotificationCenter.jsx';
+import { PasswordInput } from './PasswordInput.jsx';
+import { errorText, errorKey } from './error-messages.js';
 import { useLanguage } from '../i18n/LanguageProvider.jsx';
 import { decimalFromMinorUnits } from '../i18n/display-format.js';
 import { repairMojibake } from '../i18n/messages.js';
@@ -56,6 +58,7 @@ const pages = {
   users: [
     'name',
     'email',
+    'phone',
     'password',
     'role',
     'permissions',
@@ -72,6 +75,11 @@ const translations = {
   pageSize: ['Rows per page', 'Ù¾Ù‡ Ù‡Ø±Ù‡ Ù¾Ø§Ú¼Ù‡ Ú©Û Ú©ØªØ§Ø±ÙˆÙ†Ù‡', 'Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ Ø¯Ø± Ù‡Ø± ØµÙØ­Ù‡'],
   throughDate: ['Through date', 'ØªØ± Ù†ÛÙ¼Û Ù¾ÙˆØ±Û', 'ØªØ§ ØªØ§Ø±ÛŒØ®'],
   dashboardDate: ['Business date', 'Ú©Ø§Ø±ÙŠ Ù†ÛÙ¼Ù‡', 'ØªØ§Ø±ÛŒØ® Ú©Ø§Ø±ÛŒ'],
+  dashboardAllTime: ['All Time', 'ټوله موده', 'تمام مدت'],
+  dashboardLastMonth: ['Last Month', 'تېره میاشت', 'ماه گذشته'],
+  dashboardCustom: ['Custom', 'ځانګړې موده', 'بازه دلخواه'],
+  dashboardEndDate: ['To', 'تر', 'تا'],
+  dateRangeInvalid: ['The end date must be on or after the start date.', 'د پای نېټه باید د پیل له نېټې وروسته یا له هغې سره برابره وي.', 'تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.'],
   archive: ['Archive', 'Ø¢Ø±Ø´ÛŒÙ', 'Ø¨Ø§ÛŒÚ¯Ø§Ù†ÛŒ'],
   restore: ['Restore', 'Ø¨ÛØ±ØªÙ‡ ÙØ¹Ø§Ù„ÙˆÙ„', 'ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ Ù…Ø¬Ø¯Ø¯'],
   saved: ['Changes saved', 'Ø¨Ø¯Ù„ÙˆÙ†ÙˆÙ†Ù‡ Ø«Ø¨Øª Ø´ÙˆÙ„', 'ØªØºÛŒÛŒØ±Ø§Øª Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯'],
@@ -297,6 +305,17 @@ Object.assign(translations, {
   quickActions: ['Quick actions', 'Ú†Ù¼Ú© Ø¹Ù…Ù„ÛŒØ§Øª', 'Ø¹Ù…Ù„ÛŒØ§Øª Ø³Ø±ÛŒØ¹'],
   newSale: ['New sale', 'Ù†ÙˆÛŒ Ù¾Ù„ÙˆØ±', 'ÙØ±ÙˆØ´ Ø¬Ø¯ÛŒØ¯'],
   newPurchase: ['New purchase', 'Ù†ÙˆÛŒ Ù¾ÛØ±ÙˆØ¯', 'Ø®Ø±ÛŒØ¯ Ø¬Ø¯ÛŒØ¯'],
+  invalidAmountField: ['Enter a valid amount.', 'سم مقدار ولیکئ.', 'مبلغ معتبر وارد کنید.'],
+  positiveAmountField: ['Amount must be greater than zero.', 'مقدار باید له صفر څخه زیات وي.', 'مبلغ باید بیشتر از صفر باشد.'],
+  requiredField: ['This field is required.', 'دا ډګر اړین دی.', 'این فیلد الزامی است.'],
+  paidExceedsPrice: ['Paid amount cannot exceed the sale price.', 'ورکړل شوی مبلغ د پلور له بیې زیاتېدای نه شي.', 'مبلغ پرداخت‌شده نمی‌تواند از قیمت فروش بیشتر باشد.'],
+  paidExceedsCost: ['Paid amount cannot exceed the purchase cost.', 'ورکړل شوی مبلغ د پېرود له لګښت زیاتېدای نه شي.', 'مبلغ پرداخت‌شده نمی‌تواند از هزینه خرید بیشتر باشد.'],
+  invalidPhoneField: ['Enter a valid phone number.', 'سم د ټیلیفون شمېره ولیکئ.', 'شماره تلفن معتبر وارد کنید.'],
+  invalidEmailField: ['Enter a valid email address.', 'سم برېښنالیک پته ولیکئ.', 'نشانی ایمیل معتبر وارد کنید.'],
+  invalidSaleType: ['Choose a valid sale type.', 'د پلور سم ډول وټاکئ.', 'نوع فروش معتبر انتخاب کنید.'],
+  inactiveParty: ['Choose an active customer or supplier.', 'فعال پېرودونکی یا عرضه کوونکی وټاکئ.', 'مشتری یا تأمین‌کننده فعال انتخاب کنید.'],
+  outOfScopeCustomer: ['Choose a customer available to your account.', 'د خپل حساب لپاره پېرودونکی وټاکئ.', 'مشتری در دسترس حساب خود را انتخاب کنید.'],
+  outOfScopeSupplier: ['Choose a supplier available to your account.', 'د خپل حساب لپاره عرضه کوونکی وټاکئ.', 'تأمین‌کننده در دسترس حساب خود را انتخاب کنید.'],
   newPayment: ['Cash transaction', 'Ù†ØºØ¯ÙŠ Ù…Ø¹Ø§Ù…Ù„Ù‡', 'Ù…Ø¹Ø§Ù…Ù„Ù‡ ØµÙ†Ø¯ÙˆÙ‚'],
   recentSales: ['Recent sales', 'ÙˆØ±ÙˆØ³ØªÛŒ Ù¾Ù„ÙˆØ±', 'ÙØ±ÙˆØ´â€ŒÙ‡Ø§ÛŒ Ø§Ø®ÛŒØ±'],
   viewAll: ['View all', 'Ù¼ÙˆÙ„ ÙˆÚ«ÙˆØ±Ø¦', 'Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ù‡Ù…Ù‡'],
@@ -379,50 +398,27 @@ Object.assign(translations, {
   saveDraft: ['Save draft', 'Ù…Ø³ÙˆØ¯Ù‡ Ø®ÙˆÙ†Ø¯ÙŠ Ú©Ú“Ø¦', 'Ø°Ø®ÛŒØ±Ù‡ Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³'],
   submitDraft: ['Submit draft', 'Ù…Ø³ÙˆØ¯Ù‡ ÙˆØ³Ù¾Ø§Ø±Ø¦', 'Ø§Ø±Ø³Ø§Ù„ Ù¾ÛŒØ´â€ŒÙ†ÙˆÛŒØ³'],
   restore: ['Restore', 'Ø¨ÛŒØ§ ÙØ¹Ø§Ù„ÙˆÙ„', 'Ø¨Ø§Ø²Ú¯Ø±Ø¯Ø§Ù†ÛŒ'],
-  twoFactor: ['Two-factor security', 'Ø¯ÙˆÙ‡ Ù¾Ú“Ø§ÙˆÙ‡ Ø§Ù…Ù†ÛŒØª', 'Ø§Ù…Ù†ÛŒØª Ø¯Ùˆ Ù…Ø±Ø­Ù„Ù‡â€ŒØ§ÛŒ'],
   moduleAccess: ['Module access', 'ماډیولونو ته لاسرسی', 'دسترسی به بخش‌ها'],
   dashboardAlwaysAvailable: ['Dashboard is always available; its data follows the selected modules.', 'ډشبورډ تل موجود دی؛ معلومات یې د ټاکل شویو ماډیولونو له مخې ښودل کېږي.', 'داشبورد همیشه در دسترس است؛ اطلاعات آن بر اساس بخش‌های انتخاب‌شده نمایش داده می‌شود.'],
   adminFullAccess: ['Administrators always have full access.', 'مدیران تل بشپړ لاسرسی لري.', 'مدیران همیشه دسترسی کامل دارند.'],
-  factor: [
-    'Authenticator or recovery code',
-    'Ø¯ ØªØ§ÛŒÛŒØ¯ ÛŒØ§ Ø¨ÛŒØ§ ØªØ±Ù„Ø§Ø³Ù‡ Ú©ÙˆÙ„Ùˆ Ú©ÙˆÚ‰',
-    'Ú©Ø¯ ØªØ£ÛŒÛŒØ¯ ÛŒØ§ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ',
-  ],
+  emailOtpCode: ['Email verification code', 'د برېښنالیک تایید کوډ', 'کد تأیید ایمیل'],
   verifyLogin: ['Verify', 'تایید', 'تأیید'],
-  backToSignIn: ['Back to sign in', 'بېرته ننوتلو ته', 'بازگشت به ورود'],
+  backToSignIn: ['Back to login', 'بېرته ننوتلو ته', 'بازگشت به ورود'],
+  verifyOldEmail: ['Step 1 of 2: verify your current email.', 'لومړی پړاو: خپله اوسنۍ برېښنالیک پته تایید کړئ.', 'مرحله ۱ از ۲: ایمیل فعلی خود را تأیید کنید.'],
+  verifyNewEmail: ['Step 2 of 2: verify your new email.', 'دوهم پړاو: خپله نوې برېښنالیک پته تایید کړئ.', 'مرحله ۲ از ۲: ایمیل جدید خود را تأیید کنید.'],
+  emailOtpSent: ['We sent a six-digit code to {email}.', 'موږ شپږ عددي کوډ دې برېښنالیک ته ولېږه: {email}.', 'کد شش رقمی به این ایمیل ارسال شد: {email}.'],
+  emailOtpExpires: ['Code expires in {time}', 'کوډ په {time} کې پای ته رسېږي', 'کد تا {time} دیگر منقضی می‌شود'],
+  emailOtpResend: ['Resend code', 'کوډ بیا ولېږئ', 'ارسال دوباره کد'],
+  emailOtpResendIn: ['Resend available in {time}', 'بیا لېږل په {time} کې شوني دي', 'ارسال دوباره تا {time} دیگر ممکن است'],
+  emailChangedSignIn: ['Email address updated. Sign in again with your new address.', 'برېښنالیک بدل شو. د نوې پتې سره بیا ننوځئ.', 'ایمیل تغییر کرد. با نشانی جدید دوباره وارد شوید.'],
+  emailOtpRequiredSetting: ['Require Email OTP for non-administrator users', 'د مدیرانو پرته نورو کاروونکو لپاره د برېښنالیک کوډ اړین کړئ', 'کد ایمیل را برای کاربران غیرمدیر الزامی کنید'],
+  adminEmailOtpRequired: ['Email OTP is always mandatory for administrators.', 'د مدیرانو لپاره د برېښنالیک کوډ تل اړین دی.', 'کد ایمیل برای مدیران همیشه الزامی است.'],
+  emailOwnershipRequired: ['Verify your email address to finish signing in.', 'د ننوتلو بشپړولو لپاره خپل برېښنالیک تایید کړئ.', 'برای تکمیل ورود، ایمیل خود را تأیید کنید.'],
+  changeEmail: ['Change email address', 'برېښنالیک بدلول', 'تغییر نشانی ایمیل'],
+  emailVerified: ['Email ownership verified', 'د برېښنالیک مالکیت تایید شو', 'مالکیت ایمیل تأیید شده است'],
+  emailNotVerified: ['Email ownership is not verified', 'د برېښنالیک مالکیت نه دی تایید شوی', 'مالکیت ایمیل تأیید نشده است'],
   verifyIdentity: ['Verify your identity', 'خپل هویت تایید کړئ', 'هویت خود را تأیید کنید'],
   accountMenu: ['Account', 'حساب', 'حساب'],
-  factorLoginHint: [
-    'Enter an authenticator code or one of your recovery codes.',
-    'د تصدیق اپلیکیشن کوډ یا د بیا ترلاسه کولو کوډ ولیکئ.',
-    'کد برنامهٔ احراز هویت یا یکی از کدهای بازیابی را وارد کنید.',
-  ],
-  enrollFactor: [
-    'Set up authenticator',
-    'ØªØ§ÛŒÛŒØ¯ÙˆÙˆÙ†Ú©ÛŒ Ø¬ÙˆÚ“ Ú©Ú“Ø¦',
-    'Ø±Ø§Ù‡â€ŒØ§Ù†Ø¯Ø§Ø²ÛŒ ØªØ£ÛŒÛŒØ¯Ú©Ù†Ù†Ø¯Ù‡',
-  ],
-  confirmFactor: ['Confirm setup', 'Ø¬ÙˆÚ“ÙˆÙ„ ØªØ§ÛŒÛŒØ¯ Ú©Ú“Ø¦', 'ØªØ£ÛŒÛŒØ¯ Ø±Ø§Ù‡â€ŒØ§Ù†Ø¯Ø§Ø²ÛŒ'],
-  recoveryCodes: [
-    'Recovery codes — save now; shown only once',
-    'Ø¯ Ø¨ÛŒØ§ ØªØ±Ù„Ø§Ø³Ù‡ Ú©ÙˆÙ„Ùˆ Ú©ÙˆÚ‰ÙˆÙ†Ù‡ Ø§ÙˆØ³ Ø®ÙˆÙ†Ø¯ÙŠ Ú©Ú“Ø¦Ø› ÛŒÙˆØ§Ø²Û ÛŒÙˆ ÚÙ„ ÚšÙˆØ¯Ù„ Ú©ÛÚ–ÙŠ',
-    'Ú©Ø¯Ù‡Ø§ÛŒ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ø±Ø§ Ø§Ú©Ù†ÙˆÙ† Ø°Ø®ÛŒØ±Ù‡ Ú©Ù†ÛŒØ¯Ø› ÙÙ‚Ø· ÛŒÚ© Ø¨Ø§Ø± Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯',
-  ],
-  replaceCodes: [
-    'Replace recovery codes',
-    'Ø¯ Ø¨ÛŒØ§ ØªØ±Ù„Ø§Ø³Ù‡ Ú©ÙˆÙ„Ùˆ Ú©ÙˆÚ‰ÙˆÙ†Ù‡ Ø¨Ø¯Ù„ Ú©Ú“Ø¦',
-    'ØªØ¹ÙˆÛŒØ¶ Ú©Ø¯Ù‡Ø§ÛŒ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ',
-  ],
-  disableFactor: [
-    'Disable two-factor',
-    'Ø¯ÙˆÙ‡ Ù¾Ú“Ø§ÙˆÙ‡ Ø§Ù…Ù†ÛŒØª Ø¨Ù†Ø¯ Ú©Ú“Ø¦',
-    'ØºÛŒØ±ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ Ø¯Ùˆ Ù…Ø±Ø­Ù„Ù‡â€ŒØ§ÛŒ',
-  ],
-  totpInstruction: [
-    'Add this key to your authenticator app, then enter its current six-digit code.',
-    'Ø¯Ø§ Ú©ÛŒÙ„ÙŠ Ø¯ ØªØ§ÛŒÛŒØ¯ÙˆÙˆÙ†Ú©ÙŠ Ø§Ù¾ ØªÙ‡ ÙˆØ±Ø²ÛŒØ§ØªÙ‡ Ú©Ú“Ø¦ØŒ Ø¨ÛŒØ§ Ø´Ù¾Ú– Ø±Ù‚Ù…ÙŠ Ú©ÙˆÚ‰ ÙˆÙ„ÛŒÚ©Ø¦.',
-    'Ø§ÛŒÙ† Ú©Ù„ÛŒØ¯ Ø±Ø§ Ø¨Ù‡ Ø¨Ø±Ù†Ø§Ù…Ù‡Ù” ØªØ£ÛŒÛŒØ¯Ú©Ù†Ù†Ø¯Ù‡ Ø§Ø¶Ø§ÙÙ‡ Ú©Ù†ÛŒØ¯ØŒ Ø³Ù¾Ø³ Ú©Ø¯ Ø´Ø´â€ŒØ±Ù‚Ù…ÛŒ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.',
-  ],
   legacyAssignments: [
     'Resolve legacy assignments',
     'Ø²Ø§Ú“Ù‡ Ú«Ù…Ø§Ø±Ù†Û Ø³Ù…Û Ú©Ú“Ø¦',
@@ -651,11 +647,9 @@ Object.assign(translations, {
   passwordPolicyRange: ['Use a password between {min} and 256 characters.', 'پاسورډ باید له {min} څخه تر ۲۵۶ تورو پورې وي.', 'رمز عبور باید بین {min} تا ۲۵۶ نویسه باشد.'],
   sessionTimeoutSetting: ['Maximum session age (minutes)', 'د ناستې اعظمي موده (دقیقې)', 'حداکثر مدت نشست (دقیقه)'],
   loginLimitSetting: ['Sign-in attempts per account and IP per minute', 'په دقیقه کې د حساب او IP د ننوتلو هڅې', 'تلاش ورود در دقیقه برای هر حساب و IP'],
-  requireAdminFactorSetting: ['Require 2FA for protected administrator changes', 'د مدیر خوندي بدلونونو لپاره دوه‌پړاوییز تایید اړین کړئ', 'تأیید دومرحله‌ای برای تغییرات حساس مدیر الزامی باشد'],
-  securitySettingsHelp: ['Password length applies to new and changed passwords. Protected changes require your password and your second factor when enrolled.', 'د پاسورډ اوږدوالی پر نویو او بدلو شویو پاسورډونو پلي کېږي. خوندي بدلونونه پاسورډ او که فعال وي، دویم تایید غواړي.', 'حداقل طول برای رمزهای جدید و تغییر داده‌شده اعمال می‌شود. تغییرات حساس به رمز فعلی و در صورت فعال بودن، عامل دوم نیاز دارند.'],
+  securitySettingsHelp: ['Administrators always verify with Email OTP. You can require Email OTP for all other users here. Sensitive settings changes also require your current password.', 'مدیران تل د برېښنالیک کوډ تاییدوي. دلته کولای شئ د ټولو نورو کاروونکو لپاره هم دا کوډ اړین کړئ. د حساسو امستنو بدلون اوسنی پاسورډ هم غواړي.', 'مدیران همیشه با کد ایمیل تأیید می‌شوند. در این بخش می‌توانید کد ایمیل را برای همه کاربران دیگر نیز الزامی کنید. تغییر تنظیمات حساس به رمز فعلی هم نیاز دارد.'],
   settingsReauthTitle: ['Confirm your identity', 'خپل هویت تایید کړئ', 'هویت خود را تأیید کنید'],
   settingsReauthFailed: ['Check your password and verification code, then try again.', 'خپل پاسورډ او تایید کوډ وګورئ او بیا هڅه وکړئ.', 'رمز عبور و کد تأیید را بررسی کنید و دوباره تلاش کنید.'],
-  settingsEnrollFirst: ['Enable two-factor authentication in your profile first.', 'لومړی په پروفایل کې دوه‌پړاوییز تایید فعال کړئ.', 'ابتدا تأیید دومرحله‌ای را در پروفایل فعال کنید.'],
   accountSecurityLink: ['Open account security', 'د حساب امنیت پرانیزئ', 'باز کردن امنیت حساب'],
   publicRegistrationSetting: ['Public registration', 'عامه نوم‌لیکنه', 'ثبت‌نام عمومی'],
   registrationApprovalSetting: ['Require administrator approval', 'د مدیر تایید اړین کړئ', 'تأیید مدیر الزامی باشد'],
@@ -997,6 +991,12 @@ const amounts = new Set([
   'commission',
   'profit',
 ]);
+const isValidPhone = (value, required = false) => {
+  const phone = String(value ?? '').trim();
+  if (!phone) return !required;
+  const digits = phone.replace(/\D/g, '');
+  return /^\+?[0-9](?:[0-9\s().-]*[0-9])?$/.test(phone) && digits.length >= 7 && digits.length <= 15;
+};
 const formatFileSize = (bytes) => {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let size = Number(bytes ?? 0), unit = 0;
@@ -1096,7 +1096,57 @@ export default function App() {
   const t = (k) =>
     repairMojibake(Object.hasOwn(translations, k)
       ? translations[k][language === 'ps-AF' ? 1 : language === 'fa-AF' ? 2 : 0]
-      : k);
+      : String(k).startsWith('error') ? errorText({ key: k }, language) : k);
+  useEffect(() => {
+    let nextValidationId = 0;
+    const clearValidation = (event) => {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || !field.matches('input, select, textarea')) return;
+      if (!field.validity?.valid) return;
+      field.removeAttribute('data-validation-error');
+      field.removeAttribute('aria-invalid');
+      const id = field.getAttribute('aria-describedby');
+      const error = id ? document.getElementById(id) : null;
+      if (error?.dataset.validationMessage === 'true') {
+        error.remove();
+        field.removeAttribute('aria-describedby');
+      }
+    };
+    const showValidation = (event) => {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || !field.matches('input, select, textarea') || !field.form) return;
+      event.preventDefault();
+      const validity = field.validity;
+      const message = validity.valueMissing ? t('requiredField')
+        : validity.typeMismatch && field.type === 'email' ? t('invalidEmailField')
+          : validity.patternMismatch && ['phone', 'destination'].includes(field.name) ? t('invalidPhoneField')
+            : field.type === 'number' || field.inputMode === 'decimal' ? t('invalidAmountField')
+              : errorText({ key: 'errorInvalid' }, language);
+      let id = field.getAttribute('aria-describedby');
+      let error = id ? document.getElementById(id) : null;
+      if (!error?.dataset.validationMessage) {
+        id = `native-validation-${++nextValidationId}`;
+        error = document.createElement('small');
+        error.id = id;
+        error.dataset.validationMessage = 'true';
+        error.className = 'field-error';
+        error.setAttribute('role', 'alert');
+        field.closest('label')?.appendChild(error);
+        field.setAttribute('aria-describedby', id);
+      }
+      error.textContent = message;
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('data-validation-error', 'true');
+    };
+    document.addEventListener('invalid', showValidation, true);
+    document.addEventListener('input', clearValidation, true);
+    document.addEventListener('change', clearValidation, true);
+    return () => {
+      document.removeEventListener('invalid', showValidation, true);
+      document.removeEventListener('input', clearValidation, true);
+      document.removeEventListener('change', clearValidation, true);
+    };
+  }, [language]);
   const [health, setHealth] = useState(null),
     [detail, setDetail] = useState(null),
     [navQuery, setNavQuery] = useState(''),
@@ -1115,10 +1165,13 @@ export default function App() {
   const [pageSize, setPageSize] = useState(25);
   const [sort, setSort] = useState({ field: '', order: 'asc' });
   const [appliedDates, setAppliedDates] = useState({ from: '', to: '' });
+  const [dashboardPeriod, setDashboardPeriod] = useState('all');
   const [dashboardBranch, setDashboardBranch] = useState('');
   const [dashboardBranches, setDashboardBranches] = useState([]);
   const [notice, setNotice] = useState('');
   const [security, setSecurity] = useState(null);
+  const [emailOtpMeta, setEmailOtpMeta] = useState(null);
+  const [emailOtpCountdown, setEmailOtpCountdown] = useState({ expires: 0, resend: 0 });
   const [profileDraft, setProfileDraft] = useState({ name: '', email: '' });
   const [legacy, setLegacy] = useState(null);
   const [approvalPanel, setApprovalPanel] = useState(null);
@@ -1133,6 +1186,16 @@ export default function App() {
       .catch(() => {});
     return () => controller.abort();
   }, []);
+  useEffect(() => {
+    if (!emailOtpMeta) { setEmailOtpCountdown({ expires: 0, resend: 0 }); return undefined; }
+    const tick = () => setEmailOtpCountdown({
+      expires: Math.max(0, Math.ceil((Date.parse(emailOtpMeta.expiresAt) - Date.now()) / 1000)),
+      resend: Math.max(0, Math.ceil((Date.parse(emailOtpMeta.resendAt) - Date.now()) / 1000)),
+    });
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [emailOtpMeta]);
   const [pendingApprovalCount, setPendingApprovalCount] = useState(null);
   const [approvalStatusFilter, setApprovalStatusFilter] = useState('PENDING');
   const [approvalSearch, setApprovalSearch] = useState('');
@@ -1159,6 +1222,8 @@ export default function App() {
   const transactionModal = useRef(null);
   const transactionOpener = useRef(null);
   const transactionInitial = useRef('');
+  const transactionWasOpen = useRef(false);
+  const closeTransactionModalRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [dark, setDark] = useState(
     () => localStorage.getItem('m2u.theme') === 'dark',
@@ -1166,17 +1231,17 @@ export default function App() {
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('m2u.theme.mode') || (localStorage.getItem('m2u.theme') === 'dark' ? 'dark' : 'light'));
   const [token, setToken] = useState(''),
     [user, setUser] = useState(null),
-    [loginChallenge, setLoginChallenge] = useState(''),
+    [emailOtpChallenge, setEmailOtpChallenge] = useState(''),
     [page, setPage] = useState('dashboard'),
     [data, setData] = useState(null),
     [backupRows, setBackupRows] = useState([]),
     [selectedRestore, setSelectedRestore] = useState(''),
     [restorePhrase, setRestorePhrase] = useState(''),
     [restorePassword, setRestorePassword] = useState(''),
-    [restoreFactor, setRestoreFactor] = useState(''),
     [restoreResult, setRestoreResult] = useState(''),
     [number, setNumber] = useState(1),
     [error, setError] = useState(''),
+    [fieldErrors, setFieldErrors] = useState({}),
     [busy, setBusy] = useState(false),
     [confirming, setConfirming] = useState(false),
     [form, setForm] = useState(null),
@@ -1184,14 +1249,13 @@ export default function App() {
     [query, setQuery] = useState(''),
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem('m2u.sidebar.compact') === 'true',
-    ),
-    [show, setShow] = useState(false);
+    );
   const [registering, setRegistering] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState('');
   const [registrationError, setRegistrationError] = useState('');
   const [registrationPassword, setRegistrationPassword] = useState('');
   const [registrationAvailability, setRegistrationAvailability] = useState(null);
+  const registrationSubmitting = useRef(false);
   const registrationMinLength = registrationAvailability?.passwordMinLength ?? 12;
   useEffect(() => {
     if (token || !registrationAllowedByBuild) return;
@@ -1204,6 +1268,7 @@ export default function App() {
   }, [token]);
   async function submitRegistration(e) {
     e.preventDefault();
+    if (registrationSubmitting.current) return;
     const registrationForm = e.currentTarget;
     setRegistrationError('');
     setRegistrationMessage('');
@@ -1217,6 +1282,7 @@ export default function App() {
       setRegistrationError('passwordsMismatch');
       return;
     }
+    registrationSubmitting.current = true;
     setBusy(true);
     try {
       const result = await call('register', { name: values.get('name'), email: values.get('email'), phone: values.get('phone'), password, confirmPassword: values.get('confirmPassword') });
@@ -1224,8 +1290,9 @@ export default function App() {
       registrationForm.reset();
       setRegistrationPassword('');
     } catch (error) {
-      setRegistrationError(error.message);
+      setRegistrationError(errorKey(error));
     } finally {
+      registrationSubmitting.current = false;
       setBusy(false);
     }
   }
@@ -1318,8 +1385,9 @@ export default function App() {
   async function call(path, body, auth = token, method) {
     const requestMethod = method ?? (body ? 'POST' : 'GET');
     if (requestMethod !== 'GET' && !navigator.onLine)
-      throw Error(t('offlineWrite'));
-    const r = await fetch(`${base}/${path}`, {
+      throw Object.assign(new Error('Offline'), { key: 'errorNetwork' });
+    let r;
+    try { r = await fetch(`${base}/${path}`, {
       method: requestMethod,
       cache: 'no-store',
       headers: {
@@ -1327,29 +1395,48 @@ export default function App() {
         ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
-    });
+    }); } catch (cause) { if (cause?.key) throw cause; throw Object.assign(new Error('Network unavailable'), { key: 'errorNetwork' }); }
     const responseText = await r.text();
     let out;
     try {
       out = JSON.parse(responseText);
     } catch {
-      throw Error(`HTTP ${r.status}: ${responseText.trim() ? 'Invalid response from the server.' : 'Empty response from the server. Please retry.'}`);
+      if (!r.ok) throw Object.assign(new Error('Unexpected response'), { status: r.status, key: r.status >= 500 ? 'errorServer' : 'errorUnexpected' });
+      throw Object.assign(new Error('Unexpected response'), { status: r.status, key: 'errorUnexpected' });
     }
     if (!r.ok) {
-      if (r.status === 401 && auth && path !== 'me/password') {
+      if (r.status === 401 && auth && path !== 'me/password' && !/reauthentication failed/i.test(out.error ?? '')) {
         setToken('');
         setUser(null);
         setPage('dashboard');
         setData(null);
       }
-      throw Error(out.error ?? `HTTP ${r.status}`);
+      const reauthenticationFailure = r.status === 401 && auth && /reauthentication failed/i.test(out.error ?? '');
+      const otpFailure = r.status === 401 && /(?:verify|verification)-email-otp/.test(path);
+      throw Object.assign(Error(reauthenticationFailure ? 'Reauthentication failed' : otpFailure ? 'OTP verification failed' : out.error ?? 'Request failed'), { status: r.status, code: out.code, key: reauthenticationFailure ? 'errorReauthentication' : otpFailure ? 'errorOtp' : undefined,
+        fieldErrors: out.fieldErrors && typeof out.fieldErrors === 'object'
+          ? Object.fromEntries(Object.entries(out.fieldErrors).map(([field, message]) => [field, Object.hasOwn(translations, message) ? message : errorKey({ message, status: r.status })]))
+          : undefined,
+      });
     }
     return out;
   }
   function recordPath(index = number, limit = pageSize) {
     const params = new URLSearchParams();
     if (page === 'dashboard') {
-      if (appliedDates.from) params.set('date', appliedDates.from);
+      if (dashboardPeriod === 'last-month') {
+        params.set('period', 'last-month');
+      } else if (dashboardPeriod === 'custom') {
+        if (appliedDates.from && appliedDates.to) {
+          params.set('period', 'custom');
+          params.set('from', appliedDates.from);
+          params.set('to', appliedDates.to);
+        } else {
+          params.set('period', 'all');
+        }
+      } else if (dashboardPeriod === 'all') {
+        params.set('period', 'all');
+      }
       if (dashboardBranch) params.set('branchId', dashboardBranch);
     } else if (page !== 'reconciliation') {
       params.set('page', index);
@@ -1482,13 +1569,11 @@ export default function App() {
       const result = await call(`backups/${selectedRestore}/restore`, {
         confirmation: restorePhrase,
         password: restorePassword,
-        factor: restoreFactor,
       });
       setRestoreResult(result.database);
       setSelectedRestore('');
       setRestorePhrase('');
       setRestorePassword('');
-      setRestoreFactor('');
       setNotice(t('restoreComplete'));
     } catch (failure) {
       setError(failure.message === 'Reauthentication failed' ? t('settingsReauthFailed') : failure.message);
@@ -1509,6 +1594,7 @@ export default function App() {
     filter,
     sort,
     appliedDates,
+    dashboardPeriod,
     dashboardBranch,
   ]);
   useEffect(() => {
@@ -1529,12 +1615,19 @@ export default function App() {
   }, [confirmation]);
   useEffect(() => {
     const modalOpen = !!form && ['sales', 'purchases'].includes(page) && !form._id;
-    if (!modalOpen) return;
+    if (!modalOpen) {
+      if (transactionWasOpen.current) {
+        transactionWasOpen.current = false;
+        requestAnimationFrame(() => transactionOpener.current?.focus?.());
+      }
+      return;
+    }
+    transactionWasOpen.current = true;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusable = () => [...(transactionModal.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])].filter((element) => element.getClientRects().length);
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); closeTransactionModal(); }
+      if (event.key === 'Escape') { event.preventDefault(); closeTransactionModalRef.current?.(); }
       if (event.key !== 'Tab') return;
       const items = focusable();
       if (!items.length) return;
@@ -1545,7 +1638,7 @@ export default function App() {
     document.addEventListener('keydown', onKeyDown);
     requestAnimationFrame(() => focusable()[0]?.focus());
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKeyDown); };
-  }, [form, page, busy]);
+  }, [!!form && ['sales', 'purchases'].includes(page) && !form._id]);
   useEffect(() => {
     setForm(null);
     if (token && quickRef.current === page) {
@@ -1641,10 +1734,11 @@ export default function App() {
     );
     return all;
   }
-  async function openForm() {
-    if (['sales', 'purchases'].includes(page)) transactionOpener.current = document.activeElement;
+  async function openForm(event) {
+    if (['sales', 'purchases'].includes(page)) transactionOpener.current = event?.currentTarget ?? document.activeElement;
     const id = ++formRequestId.current;
     setError('');
+    setFieldErrors({});
     setNetworkFilter('');
     try {
       const fields = editableFields(page);
@@ -1698,14 +1792,46 @@ export default function App() {
       if (id === formRequestId.current) setError(e.message);
     }
   }
+  function transactionFieldErrors(failure) {
+    if (failure.fieldErrors) return failure.fieldErrors;
+    const fields = page === 'sales'
+      ? ['reference', 'customerId', 'stockId', 'destination', 'kind', 'amount', 'price', 'paid']
+      : ['reference', 'supplierId', 'stockId', 'amount', 'cost', 'paid'];
+    const messages = {};
+    const raw = failure.message ?? '';
+    if (raw === 'Invalid amount' || raw === 'Amount must be positive') {
+      const amountsToCheck = fields.filter((key) => ['amount', 'price', 'cost', 'paid'].includes(key));
+      for (const key of amountsToCheck) {
+        const value = form?.[key];
+        if (!/^\d{1,12}(\.\d{1,2})?$/.test(String(value ?? '')) || (key !== 'paid' && Number(value) <= 0)) {
+          messages[key] = raw === 'Invalid amount' ? 'invalidAmountField' : 'positiveAmountField';
+        }
+      }
+    } else if (raw === 'Invalid required text') {
+      for (const key of fields.filter((name) => ['reference', 'customerId', 'supplierId', 'stockId'].includes(name))) {
+        if (!String(form?.[key] ?? '').trim()) messages[key] = 'requiredField';
+      }
+    } else if (raw === 'Paid exceeds price' && page === 'sales') messages.paid = 'paidExceedsPrice';
+    else if (raw === 'Paid exceeds cost' && page === 'purchases') messages.paid = 'paidExceedsCost';
+    else if (raw === 'Invalid phone' && page === 'sales') messages.destination = 'invalidPhoneField';
+    else if (raw === 'Invalid sale type' && page === 'sales') messages.kind = 'invalidSaleType';
+    else if (/^Customer outside assigned scope$/.test(raw) && page === 'sales') messages.customerId = 'outOfScopeCustomer';
+    else if (/^Supplier outside assigned scope$/.test(raw) && page === 'purchases') messages.supplierId = 'outOfScopeSupplier';
+    else if (raw === 'This record is inactive') {
+      const party = page === 'sales' ? 'customerId' : 'supplierId';
+      if (form?.[party]) messages[party] = 'inactiveParty';
+    }
+    return messages;
+  }
   function closeTransactionModal() {
     if (busy) return;
     if (form && JSON.stringify(form) !== transactionInitial.current && !window.confirm(t('unsavedSettingsWarning'))) return;
     setForm(null);
     setError('');
+    setFieldErrors({});
     setNetworkFilter('');
-    requestAnimationFrame(() => transactionOpener.current?.focus?.());
   }
+  closeTransactionModalRef.current = closeTransactionModal;
   async function submit(e) {
     e.preventDefault();
     const draft = e.nativeEvent.submitter?.value === 'draft';
@@ -1713,15 +1839,20 @@ export default function App() {
     saving.current = true;
     setBusy(true);
     setError('');
+    setFieldErrors({});
     try {
       let result;
-      if (form._password)
-        result = await call('me/password', {
+      if (form._password) {
+        await call('me/password', {
           currentPassword: form.currentPassword,
           password: form.password,
-          factor: form.factor,
         });
-      else if (form._resolve)
+        setForm(null);
+        setToken('');
+        setUser(null);
+        setNotice(t('saved'));
+        return;
+      } else if (form._resolve)
         result = await call(`sales/${form._id}/resolve`, {
           status: form.status,
           providerReference: form.providerReference,
@@ -1735,7 +1866,6 @@ export default function App() {
         );
       saving.current = false;
       setForm(null);
-      if (['sales', 'purchases'].includes(page)) requestAnimationFrame(() => transactionOpener.current?.focus?.());
       setNotice(
         t(
           result?.status === 'PENDING' ||
@@ -1747,6 +1877,14 @@ export default function App() {
       setNetworkFilter('');
       await load();
     } catch (e) {
+      if (['sales', 'purchases'].includes(page) && !form._id) {
+        const mapped = transactionFieldErrors(e);
+        setFieldErrors(mapped);
+        if (Object.keys(mapped).length) {
+          setError('');
+          return;
+        }
+      }
       setError(e.message);
     } finally {
       saving.current = false;
@@ -1855,14 +1993,16 @@ export default function App() {
   }
   async function login(e) {
     e.preventDefault();
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setError('');
     try {
       const f = new FormData(e.currentTarget);
-      const result = loginChallenge
+      const result = emailOtpChallenge
         ? await call(
-            'login/verify-2fa',
-            { challenge: loginChallenge, factor: f.get('factor') },
+            'login/verify-email-otp',
+            { challenge: emailOtpChallenge, code: f.get('code') },
             '',
           )
         : await call(
@@ -1870,29 +2010,69 @@ export default function App() {
             { email: f.get('email'), password: f.get('password') },
             '',
           );
-      if (result.twoFactorRequired) {
-        setLoginChallenge(result.challenge);
-        setShow(false);
+      if (result.emailOtpRequired) {
+        setEmailOtpChallenge(result.challenge);
+        setEmailOtpMeta(result);
+        return;
+      }
+      if (result.emailChanged) {
+        setToken('');
+        setUser(null);
+        setEmailOtpChallenge('');
+        setEmailOtpMeta(null);
+        setSecurity(null);
+        setError(t('emailChangedSignIn'));
         return;
       }
       setToken(result.token);
       setUser(result.user);
-      setLoginChallenge('');
+      setEmailOtpChallenge('');
+      setEmailOtpMeta(null);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+  async function cancelLoginChallenge() {
+    if (!emailOtpChallenge || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await call('login/cancel-email-otp', { challenge: emailOtpChallenge }, '');
+      setEmailOtpChallenge('');
+      setEmailOtpMeta(null);
     } catch (e) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
-  async function cancelLoginChallenge() {
-    if (!loginChallenge || busy) return;
+  async function resendLoginOtp() {
+    if (!emailOtpChallenge || emailOtpCountdown.resend > 0 || busy) return;
     setBusy(true);
     setError('');
     try {
-      await call('login/cancel-2fa', { challenge: loginChallenge }, '');
-      setLoginChallenge('');
-    } catch (e) {
-      setError(e.message);
+      const result = await call('login/resend-email-otp', { challenge: emailOtpChallenge }, '');
+      setEmailOtpChallenge(result.challenge);
+      setEmailOtpMeta(result);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resendSecurityOtp() {
+    if (!security?.challenge || emailOtpCountdown.resend > 0 || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await call('login/resend-email-otp', { challenge: security.challenge });
+      setSecurity({ mode: 'email-change-otp', ...result });
+      setEmailOtpMeta(result);
+    } catch (failure) {
+      setError(failure.message);
     } finally {
       setBusy(false);
     }
@@ -1905,29 +2085,23 @@ export default function App() {
     setError('');
     try {
       const fields = Object.fromEntries(new FormData(e.currentTarget));
-      if (security.mode === 'enroll') {
-        const result = await call('me/2fa/enroll', {
-          password: fields.password,
-        });
-        setSecurity({
-          mode: 'confirm',
-          secret: result.secret,
-          uri: result.uri,
-        });
-      } else if (security.mode === 'confirm') {
-        const result = await call('me/2fa/confirm', { code: fields.code });
-        setUser({ ...user, totpEnabled: true });
-        setSecurity({ mode: 'codes', codes: result.recoveryCodes });
-      } else {
-        const action = e.nativeEvent.submitter?.value;
-        const result = await call(
-          action === 'disable' ? 'me/2fa/disable' : 'me/2fa/recovery-codes',
-          { password: fields.password, factor: fields.factor },
-        );
-        if (action === 'disable') {
-          setUser({ ...user, totpEnabled: false });
-          setSecurity(null);
-        } else setSecurity({ mode: 'codes', codes: result.recoveryCodes });
+      if (security.mode === 'email-change') {
+        const result = await call('me/email/change', { email: fields.email, password: fields.password });
+        setSecurity({ mode: 'email-change-otp', ...result });
+        setEmailOtpMeta(result);
+      } else if (security.mode === 'email-change-otp') {
+        const result = await call('login/verify-email-otp', { challenge: security.challenge, code: fields.code });
+        if (result.emailOtpRequired) {
+          setSecurity({ mode: 'email-change-otp', ...result });
+          setEmailOtpMeta(result);
+          return;
+        }
+        if (!result.emailChanged) throw Error('Unable to verify the new email address.');
+        setToken('');
+        setUser(null);
+        setSecurity(null);
+        setEmailOtpMeta(null);
+        setNotice(t('emailChangedSignIn'));
       }
     } catch (e) {
       setError(e.message);
@@ -2035,6 +2209,7 @@ export default function App() {
       : ['AFN', 'USD'];
   }
   async function changeApprovalStatusFilter(status) {
+    const currentRequest = ++requestId.current;
     setApprovalStatusFilter(status);
     setApprovalPage(1);
     setBusy(true);
@@ -2043,13 +2218,15 @@ export default function App() {
       const query = status === 'ALL' ? '' : `&status=${encodeURIComponent(status)}`;
       const searchQuery = approvalSearch.trim() ? `&q=${encodeURIComponent(approvalSearch.trim())}` : '';
       const requests = await call(`approvals?page=1&pageSize=25${query}${searchQuery}`);
-      setApprovalPanel((current) =>
-        current ? { ...current, requests: requests.rows, total: requests.total } : current,
-      );
+      if (currentRequest === requestId.current) {
+        setApprovalPanel((current) =>
+          current ? { ...current, requests: requests.rows, total: requests.total } : current,
+        );
+      }
     } catch (e) {
-      setError(e.message);
+      if (currentRequest === requestId.current) setError(e.message);
     } finally {
-      setBusy(false);
+      if (currentRequest === requestId.current) setBusy(false);
     }
   }
   async function searchApprovals(event) {
@@ -2139,7 +2316,6 @@ export default function App() {
           rounding: fields.get('rounding'),
           reason: fields.get('reason'),
           password: fields.get('password'),
-          factor: fields.get('factor'),
         },
         token,
         'PUT',
@@ -2307,7 +2483,6 @@ export default function App() {
           approverRoles: fields.getAll('approverRoles'),
           reason: fields.get('reason'),
           password: fields.get('password'),
-          factor: fields.get('factor'),
         },
         token,
         'PUT',
@@ -2354,15 +2529,13 @@ export default function App() {
     try {
       await call(`registration-requests/${id}/${decision}`, {
         password: fields.get('reauthPassword'),
-        factor: fields.get('reauthFactor'),
       });
       const registrations = await call('registration-requests');
       setApprovalPanel((current) => current ? { ...current, registrations: registrations.rows, registrationTotal: registrations.total, registrationReadOnly: registrations.readOnly } : current);
       await refreshPendingApprovalCount();
       setNotice(t('saved'));
     } catch (e) {
-      setError(e.message === 'Reauthentication failed' ? t('settingsReauthFailed')
-        : e.message === 'Enroll in two-factor authentication first' ? t('settingsEnrollFirst') : e.message);
+      setError(e.message === 'Reauthentication failed' ? t('settingsReauthFailed') : e.message);
     } finally {
       form.reset();
       setBusy(false);
@@ -2530,23 +2703,8 @@ export default function App() {
                     </label>
                     <label>
                       {t('password')}
-                      <input
-                        name="password"
-                        type="password"
-                        required
-                        autoComplete="current-password"
-                      />
+                      <PasswordInput t={t} name="password" required autoComplete="current-password" />
                     </label>
-                    {user.totpEnabled && (
-                      <label>
-                        {t('factor')}
-                        <input
-                          name="factor"
-                          required
-                          autoComplete="one-time-code"
-                        />
-                      </label>
-                    )}
                     <button className="primary" disabled={busy}>
                       {t('save')}
                     </button>
@@ -2595,27 +2753,28 @@ export default function App() {
           </div>
           <h1 dir="auto">{branding?.systemName ?? 'M2U & Top-Up'}</h1>
           <p dir="auto">{branding?.companyName ?? 'Afghan Power'}</p>
-          {!registering && loginChallenge && (
+          {!registering && emailOtpChallenge && (
             <section className="login-verification" aria-labelledby="login-verification-title">
               <h2 id="login-verification-title">{t('verifyIdentity')}</h2>
-              <p>{t('factorLoginHint')}</p>
+              <p>{t(emailOtpMeta?.purpose === 'VERIFY_EMAIL' ? 'emailOwnershipRequired' : 'emailOtpSent').replace('{email}', emailOtpMeta?.maskedEmail ?? '')}</p>
+              <p>{t('emailOtpExpires').replace('{time}', `${Math.floor(emailOtpCountdown.expires / 60)}:${String(emailOtpCountdown.expires % 60).padStart(2, '0')}`)}</p>
             </section>
           )}
           {registering ? (
             <form className="registration-form" onSubmit={submitRegistration}>
               <label>{t('fullName')}<input name="name" required maxLength={160} autoComplete="name" /></label>
               <label>{t('email')}<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-              <label>{t('phoneNumber')}<input name="phone" type="tel" required maxLength={32} autoComplete="tel" /></label>
-              <label>{t('password')}<div className="password"><input name="password" type={show ? 'text' : 'password'} required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" value={registrationPassword} onChange={(e) => setRegistrationPassword(e.target.value)} /><button type="button" onClick={() => setShow(!show)} aria-label={t(show ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
+              <label>{t('phoneNumber')}<input name="phone" type="tel" inputMode="tel" dir="ltr" required maxLength={32} autoComplete="tel" onChange={(event) => event.currentTarget.setCustomValidity(isValidPhone(event.currentTarget.value, true) ? '' : t('invalidPhoneField'))} /></label>
+              <label>{t('password')}<PasswordInput t={t} name="password" required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" value={registrationPassword} onChange={(e) => setRegistrationPassword(e.target.value)} /></label>
               <div className="password-strength" aria-live="polite"><span>{t('passwordStrength')}</span><strong data-strength={registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair'}>{t(registrationPassword.length < 8 ? 'weak' : registrationPassword.length < 12 ? 'fair' : /[A-Z]/.test(registrationPassword) && /[^A-Za-z0-9]/.test(registrationPassword) ? 'strong' : 'fair')}</strong></div>
-              <label>{t('confirmPassword')}<div className="password"><input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')}><Icon name="eye" /></button></div></label>
-              {registrationError && <p role="alert" className="error">{registrationError === 'passwordPolicy' ? t('passwordPolicyRange').replace('{min}', registrationMinLength) : t(registrationError)}</p>}
+              <label>{t('confirmPassword')}<PasswordInput t={t} name="confirmPassword" required minLength={registrationMinLength} maxLength={256} autoComplete="new-password" /></label>
+              {registrationError && <p role="alert" className="error">{registrationError === 'passwordPolicy' ? t('passwordPolicyRange').replace('{min}', registrationMinLength) : registrationError === 'passwordsMismatch' ? t(registrationError) : errorText({ key: registrationError }, language)}</p>}
               {registrationMessage && <p role="status" className="registration-note">{t(registrationMessage)}</p>}
-              <button className="primary" type="submit">{t('createAccount')}</button>
-              <button type="button" className="login-back registration-link" onClick={() => { setRegistering(false); setRegistrationError(''); setRegistrationMessage(''); }}>{t('alreadyAccount')}</button>
+              <button className="primary" type="submit" disabled={busy}>{t('createAccount')}</button>
+              <button type="button" className="login-back registration-link" disabled={busy} onClick={() => { setRegistering(false); setRegistrationError(''); setRegistrationMessage(''); setRegistrationPassword(''); }}>{t('alreadyAccount')}</button>
             </form>
           ) : <form onSubmit={login}>
-            {!loginChallenge ? (
+            {!emailOtpChallenge ? (
               <>
                 <label>
                   {t('email')}
@@ -2629,19 +2788,7 @@ export default function App() {
                 <label>
                   {t('password')}
                   <div className="password">
-                    <input
-                      name="password"
-                      type={show ? 'text' : 'password'}
-                      required
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShow(!show)}
-                      aria-label="Show password"
-                    >
-                      <Icon name="eye" />
-                    </button>
+                    <PasswordInput t={t} name="password" required autoComplete="current-password" />
                   </div>
                 </label>
                 <button className="primary" disabled={busy}>
@@ -2651,19 +2798,27 @@ export default function App() {
             ) : (
               <>
                 <label>
-                  {t('factor')}
+                  {t('emailOtpCode')}
                   <input
-                    name="factor"
+                    key={emailOtpChallenge}
+                    name="code"
                     required
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    dir="ltr"
                     autoComplete="one-time-code"
                     autoFocus
-                    inputMode="text"
-                    autoCapitalize="characters"
-                    maxLength={32}
                   />
                 </label>
-                <button className="primary" disabled={busy}>
+                <button className="primary" disabled={busy || emailOtpCountdown.expires === 0}>
                   {t('verifyLogin')}
+                </button>
+                <button type="button" className="login-back" disabled={busy || emailOtpCountdown.resend > 0} onClick={resendLoginOtp}>
+                  {emailOtpCountdown.resend > 0
+                    ? t('emailOtpResendIn').replace('{time}', `${Math.floor(emailOtpCountdown.resend / 60)}:${String(emailOtpCountdown.resend % 60).padStart(2, '0')}`)
+                    : t('emailOtpResend')}
                 </button>
                 <button
                   type="button"
@@ -2676,10 +2831,10 @@ export default function App() {
               </>
             )}
           </form>}
-          {registrationAllowedByBuild && registrationAvailability?.enabled && !registering && !loginChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setShow(false); setError(''); }}>{t('createAccount')}</button>}
+          {registrationAllowedByBuild && registrationAvailability?.enabled && !registering && !emailOtpChallenge && <button type="button" className="login-back registration-link" onClick={() => { setRegistering(true); setError(''); }}>{t('createAccount')}</button>}
           {error && (
             <p role="alert" className="error">
-              {error}
+              {errorText({ message: error, status: error?.status }, language)}
             </p>
           )}
         </div>
@@ -2930,7 +3085,7 @@ export default function App() {
           .map((k) => (
             <label
               key={k}
-              className={k === 'reference' || k === 'note' ? 'wide' : ''}
+              className={`${k === 'reference' || k === 'note' ? 'wide ' : ''}${fieldErrors[k] ? 'has-field-error' : ''}`}
             >
               {t(k)}
               {relation[k] ||
@@ -2956,7 +3111,10 @@ export default function App() {
                           : !['parentId', 'employeeId', 'active'].includes(k)
                   }
                   value={form[k]}
-                  onChange={(e) =>
+                  aria-invalid={Boolean(fieldErrors[k])}
+                  aria-describedby={fieldErrors[k] ? `transaction-error-${k}` : undefined}
+                  onChange={(e) => {
+                    setFieldErrors((current) => { const next = { ...current }; delete next[k]; return next; });
                     setForm({
                       ...form,
                       [k]: e.target.value,
@@ -2967,8 +3125,8 @@ export default function App() {
                       ...(k === 'kind' && page === 'finance'
                         ? { partyId: '', currency: 'AFN' }
                         : {}),
-                    })
-                  }
+                    });
+                  }}
                 >
                   <option value="">—</option>
                   {(relation[k]
@@ -3016,11 +3174,9 @@ export default function App() {
                   ))}
                 </select>
               ) : (
-                <input
+                ['password', 'currentPassword'].includes(k) ? <PasswordInput t={t} name={k} required={k === 'password' ? !form._id || form._password : true} minLength={k === 'password' ? 12 : undefined} value={form[k]} aria-invalid={Boolean(fieldErrors[k])} aria-describedby={fieldErrors[k] ? `transaction-error-${k}` : undefined} onChange={(e) => { setFieldErrors((current) => { const next = { ...current }; delete next[k]; return next; }); setForm({ ...form, [k]: e.target.value }); }} autoComplete="new-password" /> : <input
                   type={
-                    ['password', 'currentPassword'].includes(k)
-                      ? 'password'
-                      : k === 'email'
+                    k === 'email'
                         ? 'email'
                         : k === 'phone' || k === 'destination'
                           ? 'tel'
@@ -3038,27 +3194,34 @@ export default function App() {
                         ].includes(k)
                   }
                   pattern={
-                    amounts.has(k)
+                    k === 'destination' || k === 'phone'
+                      ? undefined
+                      : amounts.has(k)
                       ? '[0-9]{1,12}(\\.[0-9]{1,2})?'
-                      : k === 'destination'
-                        ? '[+]?[0-9]{7,15}'
-                        : undefined
+                      : undefined
                   }
                   minLength={k === 'password' ? 12 : undefined}
-                  readOnly={k === 'reference'}
+                  readOnly={k === 'reference' || (page === 'users' && Boolean(form._id) && k === 'email')}
                   value={form[k]}
-                  onChange={(e) =>
+                  aria-invalid={Boolean(fieldErrors[k])}
+                  aria-describedby={fieldErrors[k] ? `transaction-error-${k}` : undefined}
+                  onChange={(e) => {
+                    setFieldErrors((current) => { const next = { ...current }; delete next[k]; return next; });
+                    if (k === 'phone' || k === 'destination') e.currentTarget.setCustomValidity(isValidPhone(e.currentTarget.value, k === 'destination') ? '' : t('invalidPhoneField'));
                     setForm({
                       ...form,
                       [k]: e.target.value,
                       ...(k === 'kind' && page === 'finance'
                         ? { partyId: '', currency: 'AFN' }
                         : {}),
-                    })
-                  }
-                  inputMode={amounts.has(k) ? 'decimal' : 'text'}
+                    });
+                  }}
+                  inputMode={amounts.has(k) ? 'decimal' : (k === 'phone' || k === 'destination') ? 'tel' : 'text'}
+                  autoComplete={k === 'phone' || k === 'destination' ? 'tel' : undefined}
+                  dir={k === 'phone' || k === 'destination' ? 'ltr' : undefined}
                 />
               )}
+              {fieldErrors[k] && <small className="field-error" id={`transaction-error-${k}`} role="alert">{t(fieldErrors[k])}</small>}
             </label>
           ))}
       </div>
@@ -3086,13 +3249,9 @@ export default function App() {
           </div>
         </fieldset>
       )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      {error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language)}</p>}
       <div className="form-actions tools">
-        <button type="button" onClick={() => setForm(null)}>
+        <button type="button" onClick={() => ['sales', 'purchases'].includes(page) ? closeTransactionModal() : setForm(null)}>
           {t('cancel')}
         </button>
         {inlineForm && page === 'sales' && (
@@ -3100,7 +3259,7 @@ export default function App() {
             {t('saveDraft')}
           </button>
         )}
-        <button type="button" className="primary" disabled={busy} onClick={submit}>
+        <button type="submit" className="primary" disabled={busy}>
           {inlineForm && page === 'sales' ? t('submitRequest') : t('save')}
         </button>
       </div>
@@ -3210,22 +3369,6 @@ export default function App() {
           </div>
           <div className="header-right">
             {controls}
-            <button
-              type="button"
-              title={t('changePassword')}
-              aria-label={t('changePassword')}
-              onClick={() => {
-                setError('');
-                setForm({
-                  _password: true,
-                  currentPassword: '',
-                  password: '',
-                  ...(user.totpEnabled ? { factor: '' } : {}),
-                });
-              }}
-            >
-              <Icon name="key" size={17} />
-            </button>
             <div className="account-menu-wrapper">
               <button
                 type="button"
@@ -3233,6 +3376,11 @@ export default function App() {
                 title={t('profile')}
                 aria-label={t('profile')}
                 onClick={() => {
+                  // Open the dedicated profile page, not an account popover or a stale overlay.
+                  setSecurity(null);
+                  setConfirmation(null);
+                  setForm(null);
+                  setDetail(null);
                   go('profile');
                 }}
               >
@@ -3266,22 +3414,28 @@ export default function App() {
             <div>
               <small>AFGHAN POWER / M2U</small>
               <h1>{t(page === 'system-settings' ? 'systemSettings' : page)}</h1>
-              {page !== 'dashboard' && (
+              {page !== 'dashboard' && workspaceCopy[page]?.[
+                language === 'ps-AF' ? 1 : language === 'fa-AF' ? 2 : 0
+              ] && (
                 <p className="page-description">
-                  {
-                    workspaceCopy[page]?.[
-                      language === 'ps-AF' ? 1 : language === 'fa-AF' ? 2 : 0
-                    ]
-                  }
+                  {workspaceCopy[page][
+                    language === 'ps-AF' ? 1 : language === 'fa-AF' ? 2 : 0
+                  ]}
                 </p>
               )}
               {page === 'statements' && ['ADMIN', 'MANAGER', 'ACCOUNTANT', 'AUDITOR', 'BRANCH_MANAGER', 'AGENCY'].includes(user.role) && <button disabled={busy} onClick={chooseAgencyStatement}>{t('agencyFinancialStatement')}</button>}
             </div>
             <div className="tools">
               {page !== 'dashboard' && page !== 'system-settings' && (
-                <button onClick={load}>
-                  <Icon name="refresh" size={17} />
-                  {t('refresh')}
+                <button
+                  className="dashboard-refresh"
+                  type="button"
+                  title={t('refresh')}
+                  aria-label={t('refresh')}
+                  disabled={busy}
+                  onClick={load}
+                >
+                  <Icon name="sync" size={18} />
                 </button>
               )}
               {pages[page]?.length > 0 && writable(user?.role, page) && (
@@ -3347,7 +3501,7 @@ export default function App() {
                     {t('accountingPeriods')}
                   </button>
                 )}
-              {page !== 'dashboard' && (
+              {page !== 'dashboard' && page !== 'profile' && (
                 <button onClick={() => window.print()}>
                   <Icon name="print" size={17} />
                   {t('print')}
@@ -3364,11 +3518,7 @@ export default function App() {
               )}
             </div>
           </div>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language)}</p>}
           {busy && <p>{t('loading')}</p>}
           {notice && (
             <p role="status" className="context-note">
@@ -3376,17 +3526,20 @@ export default function App() {
             </p>
           )}
           {page === 'profile' && user && (
-            <section className="panel personal-profile">
+            <section className="panel personal-profile" aria-labelledby="profile-personal-information">
               <div className="personal-profile-heading">
-                <span className="avatar personal-profile-avatar">
+                <span className="avatar personal-profile-avatar" aria-hidden="true">
                   {user.name.slice(0, 2).toUpperCase()}
                 </span>
-                <div>
+                <div className="personal-profile-identity">
                   <h2>{user.name}</h2>
                   <p>{t(user.role)}</p>
                 </div>
               </div>
-              <h3>{t('profileDetails')}</h3>
+
+              <div className="profile-section-heading">
+                <h3 id="profile-personal-information">{t('profileDetails')}</h3>
+              </div>
               <form
                 className="profile-edit-form"
                 onSubmit={async (event) => {
@@ -3406,28 +3559,69 @@ export default function App() {
                   }
                 }}
               >
-                <div className="detail-grid">
-                  <label><small>{t('name')}</small><input required maxLength={160} value={profileDraft.name} onChange={(event) => setProfileDraft((current) => ({ ...current, name: event.target.value }))} /></label>
-                  <label><small>{t('email')}</small><input required type="email" maxLength={160} value={profileDraft.email} onChange={(event) => setProfileDraft((current) => ({ ...current, email: event.target.value }))} /></label>
-                  <div><small>{t('role')}</small><b>{t(user.role)}</b></div>
-                  <div><small>{t('active')}</small><b>{t(user.active ? 'active' : 'inactive')}</b></div>
-                  {user.branchId && <div><small>{t('branchId')}</small><b>{user.branchId}</b></div>}
-                  {user.agencyId && <div><small>{t('agencyId')}</small><b>{user.agencyId}</b></div>}
-                  {user.employeeId && <div><small>{t('employeeId')}</small><b>{user.employeeId}</b></div>}
+                <div className="profile-information-grid">
+                  <label className="profile-field">
+                    <span>{t('name')}</span>
+                    <input
+                      required
+                      maxLength={160}
+                      value={profileDraft.name}
+                      onChange={(event) => setProfileDraft((current) => ({ ...current, name: event.target.value }))}
+                      autoComplete="name"
+                    />
+                  </label>
+                  <label className="profile-field">
+                    <span>{t('email')}</span>
+                    <input
+                      required
+                      type="email"
+                      maxLength={254}
+                      value={profileDraft.email}
+                      readOnly
+                      autoComplete="email"
+                    />
+                  </label>
+                  <div className="profile-meta-field">
+                    <small>{t('role')}</small>
+                    <strong>{t(user.role)}</strong>
+                  </div>
+                  <div className="profile-meta-field">
+                    <small>{t('active')}</small>
+                    <strong className={`profile-active-status ${user.active ? 'is-active' : 'is-inactive'}`}>
+                      <span aria-hidden="true" />
+                      {t(user.active ? 'active' : 'inactive')}
+                    </strong>
+                  </div>
+                  {user.branchId && <div className="profile-meta-field"><small>{t('branchId')}</small><strong>{user.branchId}</strong></div>}
+                  {user.agencyId && <div className="profile-meta-field"><small>{t('agencyId')}</small><strong>{user.agencyId}</strong></div>}
+                  {user.employeeId && <div className="profile-meta-field"><small>{t('employeeId')}</small><strong>{user.employeeId}</strong></div>}
                 </div>
                 <div className="profile-edit-actions">
                   <button className="primary" type="submit" disabled={busy}>{t('save')}</button>
                 </div>
               </form>
-              <div className="tools profile-security-actions">
+
+              <div className="profile-security-actions">
+                <div className={`profile-verification-note ${user.emailVerified ? 'is-verified' : 'is-unverified'}`} role="status">
+                  <Icon name={user.emailVerified ? 'check' : 'approvals'} size={17} />
+                  <span>{t(user.emailVerified ? 'emailVerified' : 'emailNotVerified')}</span>
+                </div>
+                {user.role === 'ADMIN' && (
+                  <p className="profile-admin-note">
+                    <Icon name="approvals" size={16} />
+                    {t('adminEmailOtpRequired')}
+                  </p>
+                )}
                 <button
                   type="button"
+                  className="profile-change-email"
                   onClick={() => {
                     setError('');
-                    setSecurity({ mode: user.totpEnabled ? 'manage' : 'enroll' });
+                    setSecurity({ mode: 'email-change' });
                   }}
                 >
-                  {t('twoFactor')}
+                  <Icon name="mail" size={17} />
+                  {t('changeEmail')}
                 </button>
               </div>
             </section>
@@ -3463,8 +3657,7 @@ export default function App() {
               {selectedRestore && !demoMode && <form className="restore-workflow" onSubmit={restoreBackup}>
                 <h3>{t('restoreBackup')}</h3><p className="context-note">{t('restoreWarning')}</p>
                 <label>{t('restoreConfirmation')}<input required value={restorePhrase} onChange={(event) => setRestorePhrase(event.target.value)} autoComplete="off" /></label>
-                <label>{t('currentPassword')}<input required type="password" maxLength={256} value={restorePassword} onChange={(event) => setRestorePassword(event.target.value)} autoComplete="current-password" /></label>
-                {user.totpEnabled && <label>{t('loginFactor')}<input required dir="ltr" value={restoreFactor} onChange={(event) => setRestoreFactor(event.target.value)} autoComplete="one-time-code" /></label>}
+        <label>{t('currentPassword')}<PasswordInput t={t} required maxLength={256} value={restorePassword} onChange={(event) => setRestorePassword(event.target.value)} autoComplete="current-password" /></label>
                 <div className="tools"><button className="primary" type="submit" disabled={busy || restorePhrase !== 'RESTORE TO NEW DATABASE'}>{t('restoreBackup')}</button><button type="button" disabled={busy} onClick={() => setSelectedRestore('')}>{t('cancel')}</button></div>
               </form>}
               {restoreResult && <p className="context-note" role="status">{t('restoreComplete')} <strong dir="ltr">{restoreResult}</strong></p>}
@@ -3472,38 +3665,108 @@ export default function App() {
           )}
           {page === 'dashboard' && (
             <form
-              className="tools dashboard-filters"
+              className={`dashboard-filter-bar${dashboardPeriod === 'custom' ? ' is-custom' : ''}`}
               onSubmit={(event) => {
                 event.preventDefault();
-                setAppliedDates({ from, to: '' });
+                if (from && to && from > to) {
+                  setError(t('dateRangeInvalid'));
+                  return;
+                }
+                setError('');
+                setAppliedDates({ from, to });
               }}
             >
-              <label>
-                {t('dashboardDate')}
-                <input
-                  type="date"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-              </label>
+              <div className="dashboard-filter-period">
+                <span className="dashboard-filter-icon"><Icon name="periods" size={22} /></span>
+                <strong className="dashboard-filter-heading">{t('dashboardDate')}</strong>
+                <div className="dashboard-filter-presets" role="group" aria-label={t('dashboardDate')}>
+                  <button
+                    type="button"
+                    className={`dashboard-filter-option${dashboardPeriod === 'all' ? ' active' : ''}`}
+                    aria-pressed={dashboardPeriod === 'all'}
+                    onClick={() => {
+                      setDashboardPeriod('all');
+                      setFrom('');
+                      setTo('');
+                      setAppliedDates({ from: '', to: '' });
+                    }}
+                  >
+                    <Icon name="infinity" size={17} />
+                    {t('dashboardAllTime')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`dashboard-filter-option${dashboardPeriod === 'last-month' ? ' active' : ''}`}
+                    aria-pressed={dashboardPeriod === 'last-month'}
+                    onClick={() => {
+                      setDashboardPeriod('last-month');
+                      setFrom('');
+                      setTo('');
+                      setAppliedDates({ from: '', to: '' });
+                    }}
+                  >
+                    <Icon name="periods" size={17} />
+                    {t('dashboardLastMonth')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`dashboard-filter-option${dashboardPeriod === 'custom' ? ' active' : ''}`}
+                    aria-pressed={dashboardPeriod === 'custom'}
+                    onClick={() => setDashboardPeriod('custom')}
+                  >
+                    <Icon name="periods" size={17} />
+                    {t('dashboardCustom')}
+                  </button>
+                </div>
+              </div>
               {!!dashboardBranches.length &&
                 ['ADMIN', 'MANAGER', 'AUDITOR'].includes(user.role) && (
-                  <label>
-                    {t('branchId')}
-                    <select
-                      value={dashboardBranch}
-                      onChange={(e) => setDashboardBranch(e.target.value)}
-                    >
-                      <option value="">{t('all')}</option>
-                      {dashboardBranches.map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="dashboard-branch-filter">
+                    <span className="dashboard-filter-icon branch-filter-icon"><Icon name="branches" size={22} /></span>
+                    <label>
+                      <strong>{t('branchId')}</strong>
+                      <select
+                        value={dashboardBranch}
+                        onChange={(e) => setDashboardBranch(e.target.value)}
+                        aria-label={t('branchId')}
+                      >
+                        <option value="">{t('all')}</option>
+                        {dashboardBranches.map((branch) => (
+                          <option key={branch.id} value={branch.id}>
+                            {branch.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                 )}
-              <button type="submit">{t('apply')}</button>
+              {dashboardPeriod === 'custom' && (
+                <div className="dashboard-filter-custom">
+                  <label>
+                    {t('from')}
+                    <input
+                      type="date"
+                      value={from}
+                      onChange={(event) => setFrom(event.target.value)}
+                      max={to || undefined}
+                      required
+                    />
+                  </label>
+                  <label>
+                    {t('dashboardEndDate')}
+                    <input
+                      type="date"
+                      value={to}
+                      onChange={(event) => setTo(event.target.value)}
+                      min={from || undefined}
+                      required
+                    />
+                  </label>
+                  <button className="primary dashboard-filter-apply" type="submit">
+                    {t('apply')}
+                  </button>
+                </div>
+              )}
             </form>
           )}
           {page === 'dashboard' && data?.series && (
@@ -3511,6 +3774,7 @@ export default function App() {
               data={data}
               t={t}
               format={format}
+              language={language}
               go={go}
               quick={quick}
               activate={activateNavigationItem}
@@ -3615,7 +3879,6 @@ export default function App() {
               onSelect={setSettingsSection}
               openPage={go}
               demoMode={demoMode}
-              totpEnabled={user.totpEnabled}
               onDirtyChange={setSettingsDirty}
               call={call}
               onSettingsSaved={(settings) => {
@@ -4044,7 +4307,7 @@ export default function App() {
           )}
           {agencyStatementChoices && <div className="overlay" onClick={() => setAgencyStatementChoices(null)}><section className="dialog" role="dialog" aria-modal="true" aria-label={t('agencyFinancialStatement')} onClick={(event) => event.stopPropagation()}>
             <div className="panel-heading"><h2>{t('agencyFinancialStatement')}</h2><button aria-label={t('cancel')} onClick={() => setAgencyStatementChoices(null)}><Icon name="close" /></button></div>
-            {error && <p role="alert" className="error">{error}</p>}
+            {error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language)}</p>}
             {agencyStatementChoices.map((agency) => <button key={agency.id} disabled={busy} onClick={() => openAgencyStatement(agency.id)}>{agency.name}</button>)}
           </section></div>}
           {agencyStatement && <div className="overlay" onClick={() => setAgencyStatement(null)}><section className="dialog" role="dialog" aria-modal="true" aria-label={t('agencyFinancialStatement')} onClick={(event) => event.stopPropagation()}>
@@ -4133,11 +4396,11 @@ export default function App() {
                 className="dialog"
                 role="dialog"
                 aria-modal="true"
-                aria-label={t('twoFactor')}
+                aria-label={t('changeEmail')}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="panel-heading">
-                  <h2>{t('twoFactor')}</h2>
+                  <h2>{t('changeEmail')}</h2>
                   <button
                     type="button"
                     aria-label={t('cancel')}
@@ -4146,78 +4409,24 @@ export default function App() {
                     <Icon name="close" />
                   </button>
                 </div>
-                {security.mode === 'codes' ? (
-                  <div className="form-grid">
-                    <p className="wide">{t('recoveryCodes')}</p>
-                    <pre className="wide">{security.codes.join('\n')}</pre>
-                    <button type="button" onClick={() => setSecurity(null)}>
-                      {t('cancel')}
-                    </button>
-                  </div>
+                {security.mode === 'email-change' ? (
+                  <form onSubmit={securityAction} className="form-grid">
+                    <label className="wide">{t('email')}<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+                    <label className="wide">{t('currentPassword')}<PasswordInput t={t} name="password" required maxLength={256} autoComplete="current-password" /></label>
+                    {error && <p role="alert" className="error wide">{errorText({ message: error, status: error?.status }, language)}</p>}
+                    <button className="primary wide" disabled={busy}>{t('changeEmail')}</button>
+                  </form>
                 ) : (
                   <form onSubmit={securityAction} className="form-grid">
-                    {security.mode === 'confirm' ? (
-                      <>
-                        <p className="wide">{t('totpInstruction')}</p>
-                        <code className="wide">{security.secret}</code>
-                        <label className="wide">
-                          {t('factor')}
-                          <input
-                            name="code"
-                            required
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            pattern="[0-9]{6}"
-                          />
-                        </label>
-                      </>
-                    ) : (
-                      <>
-                        <label className="wide">
-                          {t('password')}
-                          <input
-                            name="password"
-                            type="password"
-                            required
-                            autoComplete="current-password"
-                          />
-                        </label>
-                        {security.mode === 'manage' && (
-                          <label className="wide">
-                            {t('factor')}
-                            <input
-                              name="factor"
-                              required
-                              autoComplete="one-time-code"
-                            />
-                          </label>
-                        )}
-                      </>
-                    )}
-                    {error && (
-                      <p role="alert" className="error wide">
-                        {error}
-                      </p>
-                    )}
-                    <div className="form-actions tools wide">
-                      {security.mode === 'manage' ? (
-                        <>
-                          <button disabled={busy} type="submit" value="codes">
-                            {t('replaceCodes')}
-                          </button>
-                          <button disabled={busy} type="submit" value="disable">
-                            {t('disableFactor')}
-                          </button>
-                        </>
-                      ) : (
-                        <button disabled={busy} className="primary">
-                          {t(
-                            security.mode === 'confirm'
-                              ? 'confirmFactor'
-                              : 'enrollFactor',
-                          )}
-                        </button>
-                      )}
+                    <p className="wide">{t(security.purpose === 'EMAIL_CHANGE_OLD' ? 'verifyOldEmail' : 'verifyNewEmail')}</p>
+                    <p className="wide">{t('emailOtpSent').replace('{email}', security.maskedEmail)}</p>
+                    <p className="wide">{t('emailOtpExpires').replace('{time}', `${Math.floor(emailOtpCountdown.expires / 60)}:${String(emailOtpCountdown.expires % 60).padStart(2, '0')}`)}</p>
+                    <label className="wide">{t('emailOtpCode')}<input key={security.challenge} name="code" required type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} dir="ltr" autoComplete="one-time-code" /></label>
+                    {error && <p role="alert" className="error wide">{errorText({ message: error, status: error?.status }, language)}</p>}
+                    <div className="tools wide">
+                      <button className="primary" disabled={busy || emailOtpCountdown.expires === 0}>{t('verifyLogin')}</button>
+                      <button type="button" disabled={busy || emailOtpCountdown.resend > 0} onClick={resendSecurityOtp}>{emailOtpCountdown.resend > 0 ? t('emailOtpResendIn').replace('{time}', `${Math.floor(emailOtpCountdown.resend / 60)}:${String(emailOtpCountdown.resend % 60).padStart(2, '0')}`) : t('emailOtpResend')}</button>
+                      <button type="button" disabled={busy} onClick={() => setSecurity(null)}>{t('cancel')}</button>
                     </div>
                   </form>
                 )}
@@ -4246,7 +4455,7 @@ export default function App() {
                 <p>{t('legacyWarning')}</p>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 {[
@@ -4332,7 +4541,7 @@ export default function App() {
                 <p>{t('separation')}</p>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 <div className="approval-tools">
@@ -4373,7 +4582,7 @@ export default function App() {
                     {!demoMode && !approvalPanel.registrationReadOnly && (
                       <form className="form-grid settings-reauth" onSubmit={(event) => decideRegistration(event, applicant.id)}
                         onKeyDown={(event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault(); }}>
-                        <ReauthenticationFields t={t} factorRequired={user.totpEnabled} />
+                        <ReauthenticationFields t={t} />
                         <div className="tools wide">
                           <button type="submit" value="reject" disabled={busy}>{t('reject')}</button>
                           <button type="submit" value="approve" className="primary" disabled={busy}>{t('approve')}</button>
@@ -4506,7 +4715,7 @@ export default function App() {
                 </div>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 {user.role === 'ADMIN' && (
@@ -4560,23 +4769,8 @@ export default function App() {
                       </label>
                       <label>
                         {t('password')}
-                        <input
-                          name="password"
-                          type="password"
-                          required
-                          autoComplete="current-password"
-                        />
+                        <PasswordInput t={t} name="password" required autoComplete="current-password" />
                       </label>
-                      {user.totpEnabled && (
-                        <label>
-                          {t('factor')}
-                          <input
-                            name="factor"
-                            required
-                            autoComplete="one-time-code"
-                          />
-                        </label>
-                      )}
                       <button className="primary" disabled={busy}>
                         {t('save')}
                       </button>
@@ -4702,7 +4896,7 @@ export default function App() {
                 </div>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 <form className="form-grid" onSubmit={createAllocation}>
@@ -4826,7 +5020,7 @@ export default function App() {
                 </div>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 {['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role) && (
@@ -4946,7 +5140,7 @@ export default function App() {
                 </div>
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 {['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role) && (
@@ -5054,7 +5248,7 @@ export default function App() {
                 </>}
                 {error && (
                   <p role="alert" className="error">
-                    {error}
+                    {errorText({ message: error, status: error?.status }, language)}
                   </p>
                 )}
                 <div className="tools form-actions">

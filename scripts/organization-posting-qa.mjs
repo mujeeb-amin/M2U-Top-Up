@@ -1,3 +1,5 @@
+import { qaLogin, qaBrowserLogin } from './qa-email-otp.mjs';
+import { qaFetch, assertQaDatabaseEnvironment } from './qa-loopback-http.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -13,9 +15,9 @@ import { chromium } from 'playwright';
 import dotenv from 'dotenv';
 import process from 'node:process';
 import console from 'node:console';
-const fetch = globalThis.fetch;
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+assertQaDatabaseEnvironment(process.env);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { Client } = createRequire(import.meta.url)('pg');
 const source = new URL(process.env.DATABASE_URL);
@@ -24,7 +26,7 @@ const maintenanceUrl = new URL(source); maintenanceUrl.pathname = '/postgres';
 const qaUrl = new URL(source); qaUrl.pathname = `/${name}`;
 const email = `admin-${randomUUID().slice(0, 8)}@stock-qa.test`;
 const password = `${randomBytes(22).toString('hex')}Qa!`;
-const env = { ...process.env, DATABASE_URL: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4016', FRONTEND_ORIGIN: 'http://127.0.0.1:5184', TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex') };
+const env = { ...process.env, DATABASE_URL: qaUrl.toString(), DATABASE_URL_UNPOOLED: qaUrl.toString(), ADMIN_EMAIL: email, ADMIN_PASSWORD: password, PORT: '4016', FRONTEND_ORIGIN: 'http://127.0.0.1:5184', EMAIL_OTP_HMAC_KEY: randomBytes(32).toString('hex') };
 const run = (command, args) => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`${command} failed: ${result.status}`);
@@ -40,7 +42,7 @@ try {
   const base = 'http://127.0.0.1:4016/api/v1';
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
+    try { if ((await qaFetch(`${base}/health`)).ok) { ready = true; break; } } catch { /* API is starting */ }
     if (api.exitCode !== null) throw Error('Isolated API exited during startup');
     await delay(100);
   }
@@ -50,17 +52,17 @@ try {
   const migrationCount = readdirSync(join(root, 'backend/prisma/migrations'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
   assert.equal(migration.rows[0].count, migrationCount);
   const request = async (method, path, body, token, expected = 200) => {
-    const response = await fetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await qaFetch(`${base}/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
     return data;
   };
-  const admin = (await request('POST', 'login', { email, password })).token;
+  const admin = (await qaLogin(base, email, password)).token;
 
   const tag = randomUUID().slice(0, 8);
   const managerPassword = `${tag}Manager!123`;
   const managerUser = await request('POST', 'users', { name: 'Independent manager', email: `${tag}@scope.test`, password: managerPassword, role: 'MANAGER' }, admin, 201);
-  const manager = (await request('POST', 'login', { email: managerUser.email, password: managerPassword })).token;
+  const manager = (await qaLogin(base, managerUser.email, managerPassword)).token;
   const branch = await request('POST', 'branches', { name: `Branch ${tag}`, code: `B-${tag}` }, admin, 201);
   const otherBranch = await request('POST', 'branches', { name: `Other ${tag}`, code: `O-${tag}` }, admin, 201);
   const agency = await request('POST', 'agencies', { name: `Agency ${tag}`, code: `A-${tag}`, branchId: branch.id }, admin, 201);
@@ -110,11 +112,11 @@ try {
   await request('GET', 'legacy-ledger-reconciliation', null, manager);
   const salesPassword = `${tag}Sales!123`;
   const salesUser = await request('POST', 'users', { name: 'Scope restricted', email: `${tag}@sales.test`, password: salesPassword, role: 'SALES' }, admin, 201);
-  const sales = (await request('POST', 'login', { email: salesUser.email, password: salesPassword })).token;
+  const sales = (await qaLogin(base, salesUser.email, salesPassword)).token;
   await request('GET', 'legacy-ledger-reconciliation', null, sales, 403);
   const agencyPassword = `${tag}Agency!123`;
   const agencyUser = await request('POST', 'users', { name: 'Agency user', email: `${tag}@agency.test`, password: agencyPassword, role: 'AGENCY', agencyId: agency.id }, admin, 201);
-  const agencyToken = (await request('POST', 'login', { email: agencyUser.email, password: agencyPassword })).token;
+  const agencyToken = (await qaLogin(base, agencyUser.email, agencyPassword)).token;
   const customer = await request('POST', 'customers', { name: `Customer ${tag}`, phone: '0700000001', creditLimit: '100', ...scope }, admin, 201);
   const makeJournal = async (reference, branchId, agencyId, amount) => {
     const id = randomUUID();
@@ -165,7 +167,7 @@ try {
   assert.equal(branchReports.rows.find((row) => row.currency === 'AFN').profit, '600');
   const branchPassword = `${tag}Branch!123`;
   const branchUser = await request('POST', 'users', { name: 'Branch accountant', email: `${tag}@branch.test`, password: branchPassword, role: 'BRANCH_MANAGER', branchId: branch.id }, admin, 201);
-  const branchToken = (await request('POST', 'login', { email: branchUser.email, password: branchPassword })).token;
+  const branchToken = (await qaLogin(base, branchUser.email, branchPassword)).token;
   assert.equal((await request('GET', 'balances?pageSize=100', null, branchToken)).rows.find((row) => row.account === 'AR' && row.currency === 'AFN').balance, '600');
   await request('GET', `balances?branchId=${otherBranch.id}`, null, branchToken, 403);
   await request('GET', 'balances', null, agencyToken, 403);
@@ -189,7 +191,7 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM "JournalScopeAssignment" WHERE "journalId"=$1', [cancelId])).rows[0].n, 0);
   const raceRequest = await request('POST', `legacy-ledger-reconciliation/${cancelId}/request`, attribute, admin, 202);
   const outcomes = await Promise.all([1, 2].map(async () => {
-    const response = await fetch(`${base}/approvals/${raceRequest.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Independent evidence review' }) });
+    const response = await qaFetch(`${base}/approvals/${raceRequest.id}/approve`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${manager}` }, body: JSON.stringify({ reason: 'Independent evidence review' }) });
     return response.status;
   }));
   assert.deepEqual(outcomes.sort(), [200, 409]);
@@ -198,7 +200,7 @@ try {
   const uiJournalId = (await db.query('SELECT id FROM "Journal" WHERE reference=$1', [`UI-ATTR-${tag}`])).rows[0].id;
   vite = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5184', '--strictPort'], { cwd: join(root, 'frontend'), env: { ...env, VITE_API_BASE_URL: base, FRONTEND_ORIGIN: 'http://127.0.0.1:5184' }, stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
-    try { if ((await fetch('http://127.0.0.1:5184')).ok) break; } catch { /* Waiting for Vite. */ }
+    try { if ((await qaFetch('http://127.0.0.1:5184')).ok) break; } catch { /* Waiting for Vite. */ }
     if (vite.exitCode !== null) throw Error('Isolated Vite exited');
     await delay(100);
   }
@@ -206,9 +208,7 @@ try {
   browser = await chromium.launch({ headless: true, ...(existsSync(chrome) ? { executablePath: chrome } : {}) });
   const adminPage = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   await adminPage.goto('http://127.0.0.1:5184');
-  await adminPage.locator('input[name="email"]').fill(email);
-  await adminPage.locator('input[name="password"]').fill(password);
-  await adminPage.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(adminPage, email, password);
   await adminPage.locator('.hero').waitFor();
   await adminPage.locator('aside nav button[title="Legacy ledger reconciliation"]').click();
   await adminPage.getByRole('textbox', { name: 'Search reference' }).fill(`UI-ATTR-${tag}`);
@@ -227,9 +227,7 @@ try {
   await dialog.waitFor({ state: 'detached' });
   const managerPage = await browser.newPage();
   await managerPage.goto('http://127.0.0.1:5184');
-  await managerPage.locator('input[name="email"]').fill(managerUser.email);
-  await managerPage.locator('input[name="password"]').fill(managerPassword);
-  await managerPage.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(managerPage, managerUser.email, managerPassword);
   await managerPage.locator('.hero').waitFor();
   await managerPage.locator('aside nav button[title="Approvals"]').click();
   const approval = managerPage.locator('.approval-workspace').locator('.panel').filter({ hasText: uiRequest.reference });
@@ -241,9 +239,7 @@ try {
   assert.equal((await db.query('SELECT classification FROM "JournalScopeAssignment" WHERE "journalId"=$1', [uiJournalId])).rows[0].classification, 'BRANCH');
   const agencyPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await agencyPage.goto('http://127.0.0.1:5184');
-  await agencyPage.locator('input[name="email"]').fill(agencyUser.email);
-  await agencyPage.locator('input[name="password"]').fill(agencyPassword);
-  await agencyPage.getByRole('button', { name: 'Sign in' }).click();
+  await qaBrowserLogin(agencyPage, agencyUser.email, agencyPassword);
   await agencyPage.locator('.hero').waitFor();
   await agencyPage.locator('header button[aria-controls="app-sidebar"]').click();
   await agencyPage.locator('aside nav button[title="Receivables"]').click();

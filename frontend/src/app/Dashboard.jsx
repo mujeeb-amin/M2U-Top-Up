@@ -1,4 +1,4 @@
-﻿import { Icon } from './Visuals.jsx';
+import { Icon } from './Visuals.jsx';
 
 const colors = ['#1478ef', '#16a36c', '#f2aa17', '#8958e8', '#e44d72', '#14a4b9'];
 const networkColor = (network, index) => ({
@@ -106,8 +106,14 @@ export function Dashboard({ data, t, format, go, quick, can, activate, health, u
       <svg className="hero-art" viewBox="0 0 480 140" aria-hidden="true"><path fill="#4077d9" opacity=".35" d="M0 140L95 48l45 34 70-61 90 86 70-54 110 87z"/><path fill="#071d55" opacity=".7" d="M0 140l130-42 60 18 110-52 80 42 100-25v59z"/><g stroke="#b7d9ff" strokeWidth="2" fill="none"><path d="M330 132l20-115 20 115M336 98h28M340 76h20M344 54h12M330 132l34-34-24-22 16-22M370 132l-34-34 24-22-16-22M350 17V4"/><path d="M332 15q-10 12 0 24M368 15q10 12 0 24M321 7q-19 20 0 40M379 7q19 20 0 40"/></g></svg>
     </section>
 
-    <div className="dashboard-kpi-grid">{metrics.filter((item) => can(item.permission) && item.value != null).map(kpi)}</div>
-    <div className="dashboard-summary-flat-grid">{summaryGroups.flatMap((group) => group.items.filter((item) => can(item.permission) && item.value !== null && item.value !== undefined).map((item) => <Card key={`${group.title}-${item.label}`} item={item} t={t} format={format} can={can} go={go} activate={activate} />))}</div>
+    <div className="dashboard-all-cards-grid">
+      {metrics.filter((item) => can(item.permission) && item.value != null).map(kpi)}
+      {summaryGroups.flatMap((group) =>
+        group.items
+          .filter((item) => can(item.permission) && item.value !== null && item.value !== undefined)
+          .map((item) => <Card key={`${group.title}-${item.label}`} item={item} t={t} format={format} can={can} go={go} activate={activate} />)
+      )}
+    </div>
     <div className="dashboard-overview-grid">
       {(can('sales') || can('purchases') || can('reports')) && <section className="panel dashboard-chart sales-trend-panel">
         <h2><Icon name="reports" />{t('salesComparison')}</h2>

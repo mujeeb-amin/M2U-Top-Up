@@ -1,6 +1,7 @@
 import { useLanguage } from '../i18n/LanguageProvider.jsx';
 import { useEffect, useState } from 'react';
 import { repairMojibake } from '../i18n/messages.js';
+import { errorText } from './error-messages.js';
 
 const copy = {
   title: ['Legacy ledger reconciliation', 'د پخواني دفتر سمون', 'تطبیق دفتر قدیمی'],
@@ -69,7 +70,7 @@ export default function LegacyLedgerReconciliation({ call, user, language }) {
   return <section className="panel records-panel">
     <div className="tools"><button type="button" aria-pressed={mode === 'journals'} onClick={() => { setMode('journals'); setPage(1); setQuery(''); setNotice(''); }}>{t('journals')}</button><button type="button" aria-pressed={mode === 'cash'} onClick={() => { setMode('cash'); setPage(1); setQuery(''); setNotice(''); }}>{t('cashOwnership')}</button></div>
     <p>{t(mode === 'journals' ? 'explanation' : 'cashExplanation')}</p>
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language)}</p>}
     {notice && <p role="status">{notice}</p>}
     <input aria-label={t('search')} placeholder={t('search')} value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
     <div className="table-wrap"><table><thead><tr><th>{t('reference')}</th><th>{t('type')}</th><th>{format.currencyOrder.map(format.currencyLabel).join(' / ')}</th><th></th></tr></thead><tbody>
@@ -77,7 +78,7 @@ export default function LegacyLedgerReconciliation({ call, user, language }) {
     </tbody></table></div>
     {!data.rows.length && <p>{t('empty')}</p>}
     <div className="tools"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('previous')}</button><span>{page} / {Math.max(1, Math.ceil(data.total / 25))}</span><button disabled={page * 25 >= data.total} onClick={() => setPage(page + 1)}>{t('next')}</button></div>
-    {selected && <div className="overlay" onClick={() => setSelected(null)}><section className="dialog" role="dialog" aria-modal="true" aria-label={t(mode === 'journals' ? 'request' : 'cashRequest')} onClick={(event) => event.stopPropagation()}><h2>{t(mode === 'journals' ? 'request' : 'cashRequest')}</h2><p>{selected.reference}</p>{error && <p role="alert" className="error">{error}</p>}<form className="form-grid" onSubmit={submit}>
+    {selected && <div className="overlay" onClick={() => setSelected(null)}><section className="dialog" role="dialog" aria-modal="true" aria-label={t(mode === 'journals' ? 'request' : 'cashRequest')} onClick={(event) => event.stopPropagation()}><h2>{t(mode === 'journals' ? 'request' : 'cashRequest')}</h2><p>{selected.reference}</p>{error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language)}</p>}<form className="form-grid" onSubmit={submit}>
       <label>{t('type')}<select value={classification} onChange={(event) => { setClassification(event.target.value); setBranchId(''); setAgencyId(''); }}><option value="COMPANY">{t('company')}</option><option value="BRANCH">{t('branch')}</option><option value="AGENCY">{t('agency')}</option></select></label>
       {classification !== 'COMPANY' && <label>{t('branch')}<select required value={branchId} onChange={(event) => { setBranchId(event.target.value); setAgencyId(''); }}><option value="">{t('choose')}</option>{options.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}
       {classification === 'AGENCY' && <label>{t('agency')}<select required value={agencyId} onChange={(event) => setAgencyId(event.target.value)}><option value="">{t('choose')}</option>{options.agencies.filter((agency) => agency.branchId === branchId).map((agency) => <option key={agency.id} value={agency.id}>{agency.name}</option>)}</select></label>}

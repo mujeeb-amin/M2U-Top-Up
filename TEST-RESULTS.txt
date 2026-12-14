@@ -1,0 +1,88 @@
+Executed in preparation environment:
+browser.mjs: syntax PASS
+db.mjs: syntax PASS
+dependency-gate.mjs: syntax PASS
+guard.mjs: syntax PASS
+guard.test.mjs: syntax PASS
+historical-upgrade.mjs: syntax PASS
+http-business.mjs: syntax PASS
+role-checks.mjs: syntax PASS
+
+TAP version 13
+# Subtest: accept explicit isolated target
+ok 1 - accept explicit isolated target
+  ---
+  duration_ms: 1.193391
+  type: 'test'
+  ...
+# Subtest: reject unconfirmed
+ok 2 - reject unconfirmed
+  ---
+  duration_ms: 0.639103
+  type: 'test'
+  ...
+# Subtest: reject remote
+ok 3 - reject remote
+  ---
+  duration_ms: 0.152999
+  type: 'test'
+  ...
+# Subtest: reject mainPort
+ok 4 - reject mainPort
+  ---
+  duration_ms: 0.138116
+  type: 'test'
+  ...
+# Subtest: reject wrongDb
+ok 5 - reject wrongDb
+  ---
+  duration_ms: 0.303443
+  type: 'test'
+  ...
+# Subtest: reject query
+ok 6 - reject query
+  ---
+  duration_ms: 0.166718
+  type: 'test'
+  ...
+# Subtest: reject nameOverride
+ok 7 - reject nameOverride
+  ---
+  duration_ms: 0.155332
+  type: 'test'
+  ...
+# Subtest: reject remoteApp
+ok 8 - reject remoteApp
+  ---
+  duration_ms: 0.296803
+  type: 'test'
+  ...
+# Subtest: reject sharedPort
+ok 9 - reject sharedPort
+  ---
+  duration_ms: 0.531433
+  type: 'test'
+  ...
+# Subtest: identifier validation
+ok 10 - identifier validation
+  ---
+  duration_ms: 1.234701
+  type: 'test'
+  ...
+# Subtest: generated URL preserves loopback and replaces role/database
+ok 11 - generated URL preserves loopback and replaces role/database
+  ---
+  duration_ms: 0.519946
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.462678
+
+NOT RUN: PostgreSQL, Prisma migrations, HTTP, browser, PowerShell installer/runner, npm audits, full application build. No PostgreSQL client or installed project dependencies available. Production release BLOCKED.

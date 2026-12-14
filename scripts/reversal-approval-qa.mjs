@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -31,7 +31,7 @@ const qaEnv = {
   ADMIN_PASSWORD: qaPassword,
   PORT: '4011',
   FRONTEND_ORIGIN: 'http://127.0.0.1:5173',
-  TOTP_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+
 };
 
 function run(command, args) {

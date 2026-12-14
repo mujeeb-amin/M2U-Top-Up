@@ -36,6 +36,10 @@ export type LoginChallengeSumAggregateOutputType = {
 
 export type LoginChallengeMinAggregateOutputType = {
   tokenHash: string | null
+  otpHmac: string | null
+  purpose: string | null
+  sentAt: Date | null
+  recipientEmail: string | null
   userId: string | null
   ip: string | null
   attempts: number | null
@@ -45,6 +49,10 @@ export type LoginChallengeMinAggregateOutputType = {
 
 export type LoginChallengeMaxAggregateOutputType = {
   tokenHash: string | null
+  otpHmac: string | null
+  purpose: string | null
+  sentAt: Date | null
+  recipientEmail: string | null
   userId: string | null
   ip: string | null
   attempts: number | null
@@ -54,6 +62,10 @@ export type LoginChallengeMaxAggregateOutputType = {
 
 export type LoginChallengeCountAggregateOutputType = {
   tokenHash: number
+  otpHmac: number
+  purpose: number
+  sentAt: number
+  recipientEmail: number
   userId: number
   ip: number
   attempts: number
@@ -73,6 +85,10 @@ export type LoginChallengeSumAggregateInputType = {
 
 export type LoginChallengeMinAggregateInputType = {
   tokenHash?: true
+  otpHmac?: true
+  purpose?: true
+  sentAt?: true
+  recipientEmail?: true
   userId?: true
   ip?: true
   attempts?: true
@@ -82,6 +98,10 @@ export type LoginChallengeMinAggregateInputType = {
 
 export type LoginChallengeMaxAggregateInputType = {
   tokenHash?: true
+  otpHmac?: true
+  purpose?: true
+  sentAt?: true
+  recipientEmail?: true
   userId?: true
   ip?: true
   attempts?: true
@@ -91,6 +111,10 @@ export type LoginChallengeMaxAggregateInputType = {
 
 export type LoginChallengeCountAggregateInputType = {
   tokenHash?: true
+  otpHmac?: true
+  purpose?: true
+  sentAt?: true
+  recipientEmail?: true
   userId?: true
   ip?: true
   attempts?: true
@@ -187,6 +211,10 @@ export type LoginChallengeGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
 
 export type LoginChallengeGroupByOutputType = {
   tokenHash: string
+  otpHmac: string
+  purpose: string
+  sentAt: Date
+  recipientEmail: string | null
   userId: string
   ip: string
   attempts: number
@@ -219,6 +247,10 @@ export type LoginChallengeWhereInput = {
   OR?: Prisma.LoginChallengeWhereInput[]
   NOT?: Prisma.LoginChallengeWhereInput | Prisma.LoginChallengeWhereInput[]
   tokenHash?: Prisma.StringFilter<"LoginChallenge"> | string
+  otpHmac?: Prisma.StringFilter<"LoginChallenge"> | string
+  purpose?: Prisma.StringFilter<"LoginChallenge"> | string
+  sentAt?: Prisma.DateTimeFilter<"LoginChallenge"> | Date | string
+  recipientEmail?: Prisma.StringNullableFilter<"LoginChallenge"> | string | null
   userId?: Prisma.StringFilter<"LoginChallenge"> | string
   ip?: Prisma.StringFilter<"LoginChallenge"> | string
   attempts?: Prisma.IntFilter<"LoginChallenge"> | number
@@ -228,6 +260,10 @@ export type LoginChallengeWhereInput = {
 
 export type LoginChallengeOrderByWithRelationInput = {
   tokenHash?: Prisma.SortOrder
+  otpHmac?: Prisma.SortOrder
+  purpose?: Prisma.SortOrder
+  sentAt?: Prisma.SortOrder
+  recipientEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
   ip?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
@@ -240,6 +276,10 @@ export type LoginChallengeWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.LoginChallengeWhereInput | Prisma.LoginChallengeWhereInput[]
   OR?: Prisma.LoginChallengeWhereInput[]
   NOT?: Prisma.LoginChallengeWhereInput | Prisma.LoginChallengeWhereInput[]
+  otpHmac?: Prisma.StringFilter<"LoginChallenge"> | string
+  purpose?: Prisma.StringFilter<"LoginChallenge"> | string
+  sentAt?: Prisma.DateTimeFilter<"LoginChallenge"> | Date | string
+  recipientEmail?: Prisma.StringNullableFilter<"LoginChallenge"> | string | null
   userId?: Prisma.StringFilter<"LoginChallenge"> | string
   ip?: Prisma.StringFilter<"LoginChallenge"> | string
   attempts?: Prisma.IntFilter<"LoginChallenge"> | number
@@ -249,6 +289,10 @@ export type LoginChallengeWhereUniqueInput = Prisma.AtLeast<{
 
 export type LoginChallengeOrderByWithAggregationInput = {
   tokenHash?: Prisma.SortOrder
+  otpHmac?: Prisma.SortOrder
+  purpose?: Prisma.SortOrder
+  sentAt?: Prisma.SortOrder
+  recipientEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
   ip?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
@@ -266,6 +310,10 @@ export type LoginChallengeScalarWhereWithAggregatesInput = {
   OR?: Prisma.LoginChallengeScalarWhereWithAggregatesInput[]
   NOT?: Prisma.LoginChallengeScalarWhereWithAggregatesInput | Prisma.LoginChallengeScalarWhereWithAggregatesInput[]
   tokenHash?: Prisma.StringWithAggregatesFilter<"LoginChallenge"> | string
+  otpHmac?: Prisma.StringWithAggregatesFilter<"LoginChallenge"> | string
+  purpose?: Prisma.StringWithAggregatesFilter<"LoginChallenge"> | string
+  sentAt?: Prisma.DateTimeWithAggregatesFilter<"LoginChallenge"> | Date | string
+  recipientEmail?: Prisma.StringNullableWithAggregatesFilter<"LoginChallenge"> | string | null
   userId?: Prisma.StringWithAggregatesFilter<"LoginChallenge"> | string
   ip?: Prisma.StringWithAggregatesFilter<"LoginChallenge"> | string
   attempts?: Prisma.IntWithAggregatesFilter<"LoginChallenge"> | number
@@ -275,6 +323,10 @@ export type LoginChallengeScalarWhereWithAggregatesInput = {
 
 export type LoginChallengeCreateInput = {
   tokenHash: string
+  otpHmac?: string
+  purpose?: string
+  sentAt?: Date | string
+  recipientEmail?: string | null
   userId: string
   ip: string
   attempts?: number
@@ -284,6 +336,10 @@ export type LoginChallengeCreateInput = {
 
 export type LoginChallengeUncheckedCreateInput = {
   tokenHash: string
+  otpHmac?: string
+  purpose?: string
+  sentAt?: Date | string
+  recipientEmail?: string | null
   userId: string
   ip: string
   attempts?: number
@@ -293,6 +349,10 @@ export type LoginChallengeUncheckedCreateInput = {
 
 export type LoginChallengeUpdateInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  otpHmac?: Prisma.StringFieldUpdateOperationsInput | string
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  sentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   ip?: Prisma.StringFieldUpdateOperationsInput | string
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
@@ -302,6 +362,10 @@ export type LoginChallengeUpdateInput = {
 
 export type LoginChallengeUncheckedUpdateInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  otpHmac?: Prisma.StringFieldUpdateOperationsInput | string
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  sentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   ip?: Prisma.StringFieldUpdateOperationsInput | string
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
@@ -311,6 +375,10 @@ export type LoginChallengeUncheckedUpdateInput = {
 
 export type LoginChallengeCreateManyInput = {
   tokenHash: string
+  otpHmac?: string
+  purpose?: string
+  sentAt?: Date | string
+  recipientEmail?: string | null
   userId: string
   ip: string
   attempts?: number
@@ -320,6 +388,10 @@ export type LoginChallengeCreateManyInput = {
 
 export type LoginChallengeUpdateManyMutationInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  otpHmac?: Prisma.StringFieldUpdateOperationsInput | string
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  sentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   ip?: Prisma.StringFieldUpdateOperationsInput | string
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
@@ -329,6 +401,10 @@ export type LoginChallengeUpdateManyMutationInput = {
 
 export type LoginChallengeUncheckedUpdateManyInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  otpHmac?: Prisma.StringFieldUpdateOperationsInput | string
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  sentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recipientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   ip?: Prisma.StringFieldUpdateOperationsInput | string
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
@@ -338,6 +414,10 @@ export type LoginChallengeUncheckedUpdateManyInput = {
 
 export type LoginChallengeCountOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder
+  otpHmac?: Prisma.SortOrder
+  purpose?: Prisma.SortOrder
+  sentAt?: Prisma.SortOrder
+  recipientEmail?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   ip?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
@@ -351,6 +431,10 @@ export type LoginChallengeAvgOrderByAggregateInput = {
 
 export type LoginChallengeMaxOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder
+  otpHmac?: Prisma.SortOrder
+  purpose?: Prisma.SortOrder
+  sentAt?: Prisma.SortOrder
+  recipientEmail?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   ip?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
@@ -360,6 +444,10 @@ export type LoginChallengeMaxOrderByAggregateInput = {
 
 export type LoginChallengeMinOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder
+  otpHmac?: Prisma.SortOrder
+  purpose?: Prisma.SortOrder
+  sentAt?: Prisma.SortOrder
+  recipientEmail?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   ip?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
@@ -375,6 +463,10 @@ export type LoginChallengeSumOrderByAggregateInput = {
 
 export type LoginChallengeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tokenHash?: boolean
+  otpHmac?: boolean
+  purpose?: boolean
+  sentAt?: boolean
+  recipientEmail?: boolean
   userId?: boolean
   ip?: boolean
   attempts?: boolean
@@ -384,6 +476,10 @@ export type LoginChallengeSelect<ExtArgs extends runtime.Types.Extensions.Intern
 
 export type LoginChallengeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tokenHash?: boolean
+  otpHmac?: boolean
+  purpose?: boolean
+  sentAt?: boolean
+  recipientEmail?: boolean
   userId?: boolean
   ip?: boolean
   attempts?: boolean
@@ -393,6 +489,10 @@ export type LoginChallengeSelectCreateManyAndReturn<ExtArgs extends runtime.Type
 
 export type LoginChallengeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tokenHash?: boolean
+  otpHmac?: boolean
+  purpose?: boolean
+  sentAt?: boolean
+  recipientEmail?: boolean
   userId?: boolean
   ip?: boolean
   attempts?: boolean
@@ -402,6 +502,10 @@ export type LoginChallengeSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
 
 export type LoginChallengeSelectScalar = {
   tokenHash?: boolean
+  otpHmac?: boolean
+  purpose?: boolean
+  sentAt?: boolean
+  recipientEmail?: boolean
   userId?: boolean
   ip?: boolean
   attempts?: boolean
@@ -409,13 +513,17 @@ export type LoginChallengeSelectScalar = {
   createdAt?: boolean
 }
 
-export type LoginChallengeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tokenHash" | "userId" | "ip" | "attempts" | "expiresAt" | "createdAt", ExtArgs["result"]["loginChallenge"]>
+export type LoginChallengeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tokenHash" | "otpHmac" | "purpose" | "sentAt" | "recipientEmail" | "userId" | "ip" | "attempts" | "expiresAt" | "createdAt", ExtArgs["result"]["loginChallenge"]>
 
 export type $LoginChallengePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "LoginChallenge"
   objects: {}
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     tokenHash: string
+    otpHmac: string
+    purpose: string
+    sentAt: Date
+    recipientEmail: string | null
     userId: string
     ip: string
     attempts: number
@@ -845,6 +953,10 @@ export interface Prisma__LoginChallengeClient<T, Null = never, ExtArgs extends r
  */
 export interface LoginChallengeFieldRefs {
   readonly tokenHash: Prisma.FieldRef<"LoginChallenge", 'String'>
+  readonly otpHmac: Prisma.FieldRef<"LoginChallenge", 'String'>
+  readonly purpose: Prisma.FieldRef<"LoginChallenge", 'String'>
+  readonly sentAt: Prisma.FieldRef<"LoginChallenge", 'DateTime'>
+  readonly recipientEmail: Prisma.FieldRef<"LoginChallenge", 'String'>
   readonly userId: Prisma.FieldRef<"LoginChallenge", 'String'>
   readonly ip: Prisma.FieldRef<"LoginChallenge", 'String'>
   readonly attempts: Prisma.FieldRef<"LoginChallenge", 'Int'>

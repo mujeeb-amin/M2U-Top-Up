@@ -1,0 +1,31 @@
+# Copy to .env.release in the project root. Never commit or upload that file.
+# Use a separate rehearsal config .env.release-clone if appropriate.
+RELEASE_STAGE=production
+FRONTEND_ORIGIN=https://YOUR-APP.example.com
+DEMO_MODE=false
+PUBLIC_REGISTRATION_ENABLED=false
+REGISTRATION_REQUIRE_ADMIN_APPROVAL=true
+DATABASE_POOL_MAX=2
+# Replace placeholders. Use URL-encoded passwords. Remote URLs require sslmode=verify-full.
+DATABASE_URL=postgresql://runtime:REPLACE@DIRECT_OR_POOLED_HOST:5432/DB_NAME?sslmode=verify-full
+DATABASE_URL_UNPOOLED=postgresql://migration:REPLACE@DIRECT_HOST:5432/DB_NAME?sslmode=verify-full
+RELEASE_BACKUP_URL=postgresql://backup:REPLACE@DIRECT_HOST:5432/DB_NAME?sslmode=verify-full
+RELEASE_CONFIRM_TARGET=DIRECT_HOST:5432/DB_NAME
+# A new, empty, isolated clone; never use a customer database as the restore target.
+RELEASE_RESTORE_URL=postgresql://clone_owner:REPLACE@CLONE_DIRECT_HOST:5432/m2u_release_clone_20261212?sslmode=verify-full
+RELEASE_CLONE_RUNTIME_URL=postgresql://clone_runtime:REPLACE@CLONE_DIRECT_HOST:5432/m2u_release_clone_20261212?sslmode=verify-full
+RELEASE_RESTORE_CONFIRM_TARGET=CLONE_DIRECT_HOST:5432/m2u_release_clone_20261212
+RELEASE_PG_BIN="C:/Program Files/PostgreSQL/18/bin"
+# Existing folder outside the repository on encrypted storage, restricted to authorized operators.
+RELEASE_BACKUP_DIR="C:/PRIVATE_ENCRYPTED_STORAGE/M2U"
+# PG18: system or absolute path to trusted provider CA certificate. Do not use an unverified certificate.
+RELEASE_PG_SSL_ROOT_CERT=system
+# Gmail example only; replace with company SMTP if available.
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=YOUR_SENDER_EMAIL
+SMTP_PASSWORD=YOUR_APP_PASSWORD
+SMTP_FROM="M2U & Top-Up <YOUR_SENDER_EMAIL>"
+EMAIL_OTP_HMAC_KEY=REPLACE_WITH_STABLE_64_HEX_KEY
+RELEASE_TEST_EMAIL=YOUR_CONTROLLED_TEST_MAILBOX

@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/LanguageProvider.jsx';
 import { useEffect, useState } from 'react';
 import { downloadXlsx } from '../services/xlsx-export.js';
 import { repairMojibake } from '../i18n/messages.js';
+import { errorText } from './error-messages.js';
 
 const labels = {
   title: ['Stock Adjustments', 'د زېرمې سمونونه', 'تعدیلات موجودی'],
@@ -153,7 +154,7 @@ export default function StockAdjustments({ call, user, language, refreshBadge })
     } catch (cause) { setError(cause.message); } finally { setBusy(false); }
   };
   return <section className="stock-adjustments">
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{errorText({ message: error, status: error?.status }, language === 'ps-AF' ? 'ps-AF' : language === 'fa-AF' ? 'fa-AF' : 'en')}</p>}
     <div className="tools"><button className="primary" onClick={openForm} disabled={busy || !['ADMIN', 'MANAGER', 'BRANCH_MANAGER', 'AGENCY'].includes(user.role)}>{tr('create')}</button><button onClick={exportAll} disabled={!total || busy}>Excel</button><button onClick={() => window.print()}>Print</button></div>
     <div className="stats-grid"><div className="panel">{tr('pending')}: {summary.pending}</div><div className="panel">{tr('shortage')}: {summary.shortages}</div><div className="panel">{tr('surplus')}: {summary.surpluses}</div></div>
     <div className="panel"><div className="tools"><input aria-label={tr('search')} placeholder={tr('search')} value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} /><select aria-label={tr('status')} value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="">{tr('all')}</option>{['PENDING','APPROVED','REJECTED','CANCELLED'].map((item) => <option key={item} value={item}>{tr(item.toLowerCase())}</option>)}</select><select aria-label={tr('sort')} value={sort} onChange={(event) => { setPage(1); setSort(event.target.value); }}><option value="createdAt">Date</option><option value="reference">{tr('reference')}</option><option value="status">{tr('status')}</option><option value="difference">{tr('difference')}</option></select><select aria-label={tr('sort')} value={order} onChange={(event) => setOrder(event.target.value)}><option value="desc">{tr('descending')}</option><option value="asc">{tr('ascending')}</option></select></div>

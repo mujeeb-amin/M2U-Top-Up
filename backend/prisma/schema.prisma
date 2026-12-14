@@ -30,7 +30,8 @@ model SystemSettings {
   passwordMinLength Int @default(12)
   sessionTimeoutMinutes Int @default(480)
   loginAttemptLimit Int @default(10)
-  requireAdminFactor Boolean @default(false)
+  requireAdminEmailOtp Boolean @default(true)
+  requireEmailOtp Boolean @default(false)
   publicRegistrationEnabled Boolean @default(true)
   registrationRequiresApproval Boolean?
   updatedAt DateTime @updatedAt
@@ -56,6 +57,7 @@ model User {
   name String
   email String @unique
   phone String?
+  emailVerifiedAt DateTime?
   registrationStatus String @default("APPROVED")
   passwordHash String
   role String @default("ADMIN")
@@ -65,11 +67,11 @@ model User {
   branchId String?
   branch Branch? @relation(fields: [branchId], references: [id])
   agencyId String?
-  totpSecret String?
-  totpPendingSecret String?
-  totpPendingAt DateTime?
-  totpLastStep BigInt @default(-1)
-  totpRecoveryHashes String[] @default([])
+  legacyTotpSecret String?
+  legacyTotpPendingSecret String?
+  legacyTotpPendingAt DateTime?
+  legacyTotpLastStep BigInt @default(-1)
+  legacyTotpRecoveryHashes String[] @default([])
   employeeId String?
   employee Employee? @relation(fields: [employeeId], references: [id])
   agency Agency? @relation("UserAgency", fields: [agencyId], references: [id])
@@ -116,6 +118,10 @@ model AuthRateLimit {
 
 model LoginChallenge {
   tokenHash String @id
+  otpHmac String @default("")
+  purpose String @default("LOGIN")
+  sentAt DateTime @default(now())
+  recipientEmail String?
   userId String
   ip String
   attempts Int @default(0)

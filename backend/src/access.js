@@ -71,6 +71,7 @@ function roleCanAccess(user, method, path) {
     return true;
   const [, resource, id, action, extra] = path.replace(/\/$/, '').split('/');
   if (extra !== undefined) return false;
+  if (resource === 'backups') return user.role === 'ADMIN';
   const read = method === 'GET';
   const create = method === 'POST' && !id;
   const changeSaleDraft =
@@ -188,6 +189,12 @@ const moduleForPath = (method, path) => {
 };
 
 export function canAccess(user, method, path) {
+  // Express matches literal routes case-insensitively and accepts a trailing
+  // slash. Normalize the policy input to prevent case-based access bypasses.
+  path = path.toLowerCase().replace(/\/+$/, '') || '/';
+  method = method.toUpperCase() === 'HEAD' ? 'GET' : method.toUpperCase();
+  if (user.role !== 'ADMIN' && /^\/(users|backups|admin|system-settings|system-information|registration-requests)(\/|$)/.test(path))
+    return false;
   if (path === '/notifications' && method === 'GET') return true;
   if (path === '/notification-preferences' && ['GET', 'PUT'].includes(method)) return true;
   if (user.role === 'ADMIN' || !user.permissionsConfigured)
